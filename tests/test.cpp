@@ -46,6 +46,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QCryptographicHash>
+#include <QLibrary>
 #include <QtTest>
 #include <QLineEdit>
 #include <QListWidget>
@@ -448,6 +449,7 @@ private slots:
         q->resizeImage({200, 100}); QCOMPARE(q->save(), QString()); { QImage i(r + "/3 foto.jpg"); QCOMPARE(i.size(), QSize(200, 100)); QVERIFY(i.pixelColor(150, 50).blue() < 190 && i.pixelColor(50, 50).blue() > 220); }
         // PDF
         if (QStandardPaths::findExecutable("pdfunite").isEmpty()) QSKIP("poppler fehlt");
+        if (QLibrary l("poppler-glib", 8); !l.resolve("poppler_annot_ink_new")) QSKIP("poppler ist aelter als 25.06");
         const QString f = r + "/2 antrag.pdf"; p->select("2 antrag.pdf"); QTRY_COMPARE(q->shown(), f); auto *d = q->pdf(); QTRY_COMPARE(d->pages(), 2); QTRY_COMPARE_WITH_TIMEOUT(q->fields().size(), 5, 8000); QTRY_VERIFY(d->rendered(0));
         QTest::keyClick(q, Qt::Key_F, Qt::ControlModifier); q->find("Seite"); QTest::qWait(50); for (auto *e : q->findChildren<QLineEdit *>()) if (e->placeholderText() == L("Search")) e->setText("Sieben"); QTRY_COMPARE(q->hits(), 1);
         for (auto *x : q->fields()) { if (auto *e = qobject_cast<QLineEdit *>(x)) e->insert("Jörg Müßig"); if (auto *c = qobject_cast<QCheckBox *>(x)) { c->click(); QVERIFY(c->isChecked()); } if (auto *c = qobject_cast<QComboBox *>(x)) { c->setCurrentIndex(2); emit c->activated(2); } } for (auto *x : q->fields()) if (auto *c = qobject_cast<QCheckBox *>(x); c && c->isChecked()) { QTest::qWait(30); const QImage g = c->grab().toImage(); int blue = 0; for (int y = 0; y < g.height(); ++y) for (int z = 0; z < g.width(); ++z) { const QColor f = g.pixelColor(z, y); blue += f.blue() > 200 && f.red() < 60; } QVERIFY(blue > 20); } // Haekchen muss man in jedem Stil sehen

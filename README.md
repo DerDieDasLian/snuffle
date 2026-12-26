@@ -141,6 +141,7 @@ What helps most: a small pull request with a clear description. And because Snuf
 
 Saving replaces the file and moves the old version to the trash. If there is no trash, for example on some network drives, Snuffle changes nothing and you can save a copy instead.
 
+- Searching, filling in and editing PDFs needs Poppler 25.06 or newer. Debian 12 and 13 and Ubuntu 24.04 have an older one, so PDFs can only be viewed there.
 - Notes and highlights in PDFs are normal PDF annotations, so other programs can read them.
 - Pictures lose their camera details (EXIF) when you save them. Animated pictures can't be edited.
 - Moving, removing or adding PDF pages can turn round option buttons in forms into plain pictures. Fill in the form first.
