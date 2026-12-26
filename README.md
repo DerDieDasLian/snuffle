@@ -155,6 +155,8 @@ Snuffle 0.7.0 next to other file managers, measured on 26 December 2026. The bes
 | Thunar 4.20.11 | 163 ms | 32 MB | 5.5 s | 341 MB |
 | Nemo 6.8.7 | 295 ms | 38 MB | 8.3 s | 462 MB |
 
+The same on a normal desktop with visible windows (niri, two monitors), opening `/usr/bin` with its 3,468 programs, until everything is loaded: Snuffle 0.08 s, PCManFM-Qt 0.37 s, Thunar 0.51 s, Dolphin 0.55 s, Nautilus 0.92 s, Nemo 1.3 s. The other values were close to the table there too: Snuffle needed 86 ms to start and 0.28 s for 100,000 files.
+
 How this was measured:
 
 - **Computer:** Intel Core i5-13400F, 32 GB of memory, GeForce RTX 4060 Ti, Arch-based Linux 7.3.9, Qt 6.12.1, GTK 4.24.2. Every program ran with fresh settings in its own session on an invisible Wayland desktop (Weston).

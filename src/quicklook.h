@@ -61,7 +61,7 @@ protected:
     void keyPressEvent(QKeyEvent *e) override; bool eventFilter(QObject *o, QEvent *e) override; void mousePressEvent(QMouseEvent *e) override; void reject() override; void wheelEvent(QWheelEvent *e) override;
 private:
     QuickLook(Pane *pane, QWidget *parent);
-    void follow(); void show(const Entry &e); void step(int by); void fitTo(QSize content); void info(const QString &extra = {}); void openCurrent(); void full(); void refreshMedia();
+    void follow(); void show(const Entry &e); void step(int by); void fitTo(QSize content); void setWish(QSize s); QSize m_was, m_wish; int m_wishId = 0; void info(const QString &extra = {}); void openCurrent(); void full(); void refreshMedia();
     bool leave(); void remember(); void addMark(const Mark &m); void replay(); void press(QPointF at); void drag(QPointF at); void drop(QPointF at); bool where(QPointF at, int *page, QRectF *on) const; void words(int page, QPointF a, QPointF b, bool mark); void startText(QPointF at); void askSize(); void exportAs(); void loadFields(); void placeFields(); void nextHit(int by); void updateTools(); void colorMenu();
     struct State { QList<Edit> edits; QList<Mark> marks; QList<PageRef> refs; }; struct Hit { int page; QRectF r; };
     QImage m_base, m_now; QList<Edit> m_edits; QList<Mark> m_marks; QList<State> m_undo; QJsonObject m_values; QList<QWidget *> m_fields; Mark m_draw; QRectF m_on; QPointF m_from; bool m_ready = false, m_drawing = false, m_asking = false, m_saving = false; int m_tool = Hand, m_size = 1, m_selPage = -1, m_hit = -1;

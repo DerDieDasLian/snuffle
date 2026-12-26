@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- **Schnellvorschau:** Das Fenster passt sich wieder der Größe von Bild oder Video an. Unter Wayland haben manche Desktops, zum Beispiel niri, direkt nach dem Öffnen die alte Größe wiederhergestellt.
+
 ## 0.7.0
 
 - **Standard-App:** Unter Einstellungen → Standard-App kann Snuffle Ordner für andere Apps öffnen, „Im Ordner zeigen“ übernehmen und das Fenster zur Dateiauswahl stellen.

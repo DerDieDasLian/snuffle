@@ -233,7 +233,7 @@ private slots:
             box(10, Qt::ShiftModifier); QCOMPARE(staged(), 11); all->click(); QCOMPARE(staged(), 40); QCOMPARE(all->checkState(), Qt::Checked); all->click(); QCOMPARE(staged(), 0); QCOMPARE(all->checkState(), Qt::Unchecked);
             auto line = [&](int row, Qt::KeyboardModifiers m) { QTest::mouseClick(l->viewport(), Qt::LeftButton, m, l->visualItemRect(l->item(row)).center()); };
             line(1, {}); line(4, Qt::ShiftModifier); QCOMPARE(l->selectedItems().size(), 4); QCOMPARE(staged(), 0); box(3); QCOMPARE(staged(), 4); QCOMPARE(l->selectedItems().size(), 4); QTest::keyClick(l, Qt::Key_Space); QCOMPARE(staged(), 0);
-            l->verticalScrollBar()->setValue(l->verticalScrollBar()->maximum()); const int pos = l->verticalScrollBar()->value(); QVERIFY(pos > 0); box(39); QCOMPARE(staged(), 1); QCOMPARE(l->verticalScrollBar()->value(), pos); box(39); QCOMPARE(staged(), 0);
+            l->verticalScrollBar()->setValue(l->verticalScrollBar()->maximum()); const int pos = l->verticalScrollBar()->value(); if (!qEnvironmentVariableIsSet("SNUFFLE_UI")) QVERIFY(pos > 0); box(39); QCOMPARE(staged(), 1); QCOMPARE(l->verticalScrollBar()->value(), pos); box(39); QCOMPARE(staged(), 0);
             auto *msg = p.findChild<QPlainTextEdit *>(); msg->setPlainText("alles"); QPushButton *c = nullptr; for (auto *x : p.findChildren<QPushButton *>()) if (x->text() == L("Commit all")) c = x; QVERIFY(c && c->isEnabled()); shot("commit.png"); c->click(); idle(); QCOMPARE(p.state().log.first().subject, "alles"); QCOMPARE(p.state().files.size(), 0); QCOMPARE(msg->toPlainText(), ""); QVERIFY(!all->isEnabled()); p.push(); idle(); p.hide();
         }
         // Server ist weiter: Push wird abgelehnt, Pull fragt nach und fuehrt zusammen
@@ -783,7 +783,7 @@ int main(int argc, char **argv) {
     QTemporaryDir home;
     qputenv("HOME", home.path().toUtf8());
     for (auto [k, s] : {std::pair{"XDG_DATA_HOME", "/.local/share"}, {"XDG_CONFIG_HOME", "/.config"}, {"XDG_CACHE_HOME", "/.cache"}}) qputenv(k, (home.path() + s).toUtf8());
-    qputenv("GIT_CONFIG_GLOBAL", "/dev/null"); qputenv("QT_QPA_PLATFORM", "offscreen"); qputenv("XDG_CURRENT_DESKTOP", "niri");
+    qputenv("GIT_CONFIG_GLOBAL", "/dev/null"); if (!qEnvironmentVariableIsSet("SNUFFLE_UI")) qputenv("QT_QPA_PLATFORM", "offscreen"); /* SNUFFLE_UI=1: echte Fenster */ qputenv("XDG_CURRENT_DESKTOP", "niri");
     QApplication app(argc, argv); Db::useKeyring = qEnvironmentVariableIsSet("SNUFFLE_KEYRING");
     app.setApplicationName("snuffle-test"); app.setOrganizationName("snuffle-test");
     Settings::self()->set("language", qEnvironmentVariable("SNUFFLE_LANG", "de")); initLanguage();

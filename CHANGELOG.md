@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- **Quick Look:** the window takes the size of the picture or video again. Under Wayland some desktops, such as niri, put the old size back right after it opened.
+
 ## 0.7.0
 
 - **Default app:** under Settings → Default app, Snuffle can open folders for other apps, answer “Show in folder”, and provide the window for picking files.

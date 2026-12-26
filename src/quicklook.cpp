@@ -217,11 +217,17 @@ void QuickLook::info(const QString &extra) {
     QStringList x; if (!m_many.isEmpty()) x << QString(L("%1 of %2")).arg(m_at + 1).arg(m_many.size()); x << kindOf(m_cur); if (!m_cur.isDir) x << humanSize(m_cur.size); if (!extra.isEmpty()) x << QString(extra).replace('\n', "  ·  ");
     m_info->setText(x.join("  ·  ")); m_info->setToolTip(m_info->text());
 }
+void QuickLook::setWish(QSize s) {
+    // Unter Wayland kann der Desktop eine Groesse kurz nach dem Oeffnen mit der alten ueberschreiben: dann noch einmal bitten
+    if (s == size()) { m_wish = {}; return; }
+    m_was = size(); m_wish = s; resize(s); const int id = ++m_wishId;
+    for (int ms : {60, 150, 300}) QTimer::singleShot(ms, this, [this, id] { if (id == m_wishId && !m_wish.isEmpty() && size() == m_was && !isFullScreen() && !isMaximized()) resize(m_wish); });
+}
 void QuickLook::fitTo(QSize s) { // Fenster passend zum Inhalt, hoechstens vier Fuenftel vom Bildschirm
     if (isFullScreen() || s.isEmpty()) return;
     const QSize screen = (this->screen() ? this->screen()->availableSize() : QSize(1280, 800)) * 0.8, frame(0, m_bar->sizeHint().height() + (m_ctrl->isHidden() ? 0 : m_ctrl->sizeHint().height())); QSize in = screen - frame;
     QSizeF c = QSizeF(s) / devicePixelRatioF(); if (c.width() > in.width() || c.height() > in.height()) c.scale(in, Qt::KeepAspectRatio);
-    resize(QSize(qMax(420, qRound(c.width())), qMax(200, qRound(c.height())) + frame.height()));
+    setWish(QSize(qMax(420, qRound(c.width())), qMax(200, qRound(c.height())) + frame.height()));
 }
 void QuickLook::show(const Entry &e) {
     *m_cancel = true; m_cancel = std::make_shared<std::atomic<bool>>(); auto c = m_cancel;
@@ -233,11 +239,11 @@ void QuickLook::show(const Entry &e) {
     icon(); updateTools();
     const bool file = S_ISREG(e.mode);
     if (far) { info(L("Previews of large files on servers are off")); return; }
-    if (file && k == "pdf") { m_stack->setCurrentIndex(Pdf); if (!m_placed) { const QSize s = screen() ? screen()->availableSize() : QSize(1280, 800); resize(qMin(820, s.width() * 4 / 5), s.height() * 4 / 5); } m_placed = true; m_pdf->open(p); updateTools(); if (!isFullScreen()) resize(qMax(width(), 640), qMax(height(), 600)); return; }
+    if (file && k == "pdf") { m_stack->setCurrentIndex(Pdf); if (!m_placed) { const QSize s = screen() ? screen()->availableSize() : QSize(1280, 800); setWish(QSize(qMin(820, s.width() * 4 / 5), s.height() * 4 / 5)); } m_placed = true; m_pdf->open(p); updateTools(); if (!isFullScreen()) setWish(QSize(qMax(width(), 640), qMax(height(), 600))); return; }
     m_placed = true;
     if (file && (k == "video" || k == "music")) {
         if (!Player::available()) info(L("Install “mpv” to play this here"));
-        else { m_stack->setCurrentIndex(Media); m_ctrl->show(); if (k == "music") { m_player->cover = Theme::file("music", 200, devicePixelRatioF()).toImage(); if (!isFullScreen()) resize(560, 440); } m_player->play(p, !cfgB("qlAutoplay"), cfgB("qlMute")); refreshMedia(); if (k == "video") return; }
+        else { m_stack->setCurrentIndex(Media); m_ctrl->show(); if (k == "music") { m_player->cover = Theme::file("music", 200, devicePixelRatioF()).toImage(); if (!isFullScreen()) setWish(QSize(560, 440)); } m_player->play(p, !cfgB("qlAutoplay"), cfgB("qlMute")); refreshMedia(); if (k == "video") return; }
     }
     QtConcurrent::run([e, k, c, p, file] {
         Preview::Result r; if (!(file && k == "image")) return Preview::make(e, c);
@@ -249,7 +255,7 @@ void QuickLook::show(const Entry &e) {
         if (*c) return;
         info(r.extra);
         if (k == "music") { if (!r.img.isNull()) { m_player->cover = r.img; m_player->update(); } return; }
-        if (!r.text.isEmpty()) { m_text->setPlainText(r.text); m_stack->setCurrentIndex(Text); updateTools(); if (!isFullScreen()) resize(qMax(width(), 720), qMax(height(), 560)); return; }
+        if (!r.text.isEmpty()) { m_text->setPlainText(r.text); m_stack->setCurrentIndex(Text); updateTools(); if (!isFullScreen()) setWish(QSize(qMax(width(), 720), qMax(height(), 560))); return; }
         if (r.img.isNull()) return;
         m_image->setImage(r.img); if (k == "image") { fitTo(r.img.size()); m_image->setMovie(p); if (!m_image->moving()) m_base = m_now = r.img; } updateTools();
     });
@@ -297,7 +303,7 @@ void QuickLook::updateTools() {
 }
 void QuickLook::edit(bool on) {
     if (on && page() != Pdf && m_now.isNull()) return;
-    m_tools->setVisible(on); if (!on) m_tool = Hand; updateTools(); if (on && !isFullScreen()) { const int w = m_tools->sizeHint().width() + (page() == Pdf ? 136 : 0); if (width() < w || height() < 460) resize(qMax(w, width()), qMax(460, height())); }
+    m_tools->setVisible(on); if (!on) m_tool = Hand; updateTools(); if (on && !isFullScreen()) { const int w = m_tools->sizeHint().width() + (page() == Pdf ? 136 : 0); if (width() < w || height() < 460) setWish(QSize(qMax(w, width()), qMax(460, height()))); }
 }
 void QuickLook::pick(int t) { if (!editing()) edit(true); m_tool = t; m_sel.clear(); m_selText.clear(); m_selPage = -1; updateTools(); m_pdf->viewport()->update(); }
 void QuickLook::colorMenu() {
