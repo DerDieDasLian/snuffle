@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="[[en||de]]">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[[Snuffle: a fast, Finder-style file manager for Linux||Snuffle: schneller Dateimanager für Linux im Finder-Stil]]</title>
+<meta name="description" content="[[Free file manager for Linux with a Finder-style list view, Quick Look for pictures, video and PDFs, split view, Git, SFTP and databases built in.||Kostenloser Dateimanager für Linux mit Listenansicht wie im Finder, Schnellvorschau für Bilder, Videos und PDFs, geteilter Ansicht, Git, SFTP und Datenbanken.]]">
+<link rel="canonical" href="{{url}}[[||de/]]">
+<link rel="alternate" hreflang="en" href="{{url}}">
+<link rel="alternate" hreflang="de" href="{{url}}de/">
+<link rel="alternate" hreflang="x-default" href="{{url}}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E3B2A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snuffle">
+<meta property="og:locale" content="[[en_US||de_DE]]">
+<meta property="og:url" content="{{url}}[[||de/]]">
+<meta property="og:title" content="[[Snuffle sniffs out your files||Snuffle findet deine Dateien]]">
+<meta property="og:description" content="[[A fast, free file manager for Linux with Quick Look, Git, servers and databases built in.||Ein schneller, freier Dateimanager für Linux mit Schnellvorschau, Git, Servern und Datenbanken.]]">
+<meta property="og:image" content="{{url}}img/[[||de/]]social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="[[The green Snuffle critter looking out of a yellow folder||Das grüne Snuffle-Tier schaut aus einem gelben Ordner]]">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}img/snuffle.svg" type="image/svg+xml">
+<link rel="icon" href="{{root}}img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{root}}img/icon-180.png">
+<link rel="preload" href="{{root}}fonts/WhirlybyteDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Snuffle","description":"[[A fast, Finder-style file manager for Linux||Ein schneller Dateimanager für Linux im Stil des Finders]]","url":"{{url}}[[||de/]]","image":"{{url}}img/icon-512.png","screenshot":"{{url}}img/[[||de/]]split.webp","operatingSystem":"Linux","applicationCategory":"UtilitiesApplication","isAccessibleForFree":true,"inLanguage":["en","de"],"license":"https://www.gnu.org/licenses/gpl-3.0.html","sameAs":"https://github.com/DerDieDasLian/snuffle","author":{"@type":"Organization","name":"whirlybyte"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">[[Skip to content||Zum Inhalt]]</a>
+<header class="top">
+  <a class="name" href="#"><img src="{{root}}img/snuffle.svg" width="36" height="36" alt="">Snuffle</a>
+  <nav aria-label="[[Page||Seite]]">
+    <a href="#try">[[Try it||Ausprobieren]]</a>
+    <a href="#features">[[Features||Funktionen]]</a>
+    <a href="#questions">[[Questions||Fragen]]</a>
+    <a href="#install">[[Install||Installieren]]</a>
+    <a href="https://github.com/DerDieDasLian/snuffle">GitHub</a>
+    <a href="[[de/||../]]" lang="[[de||en]]" hreflang="[[de||en]]">[[Deutsch||English]]</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="intro">
+    <div class="words">
+      <h1>[[Sniffs out your files.||Findet deine Dateien.]]</h1>
+      <p>[[Snuffle is a small, fast file manager for Linux. It has the calm list view of Finder, and it opens Git repositories, servers and databases like any other folder.||Snuffle ist ein kleiner, schneller Dateimanager für Linux. Er hat die ruhige Listenansicht des Finders und öffnet Git-Repos, Server und Datenbanken wie ganz normale Ordner.]]</p>
+      <p class="go"><a class="button" href="#install">[[Install Snuffle||Snuffle installieren]]</a> <a class="plain" href="#try">[[Try it on this page||Gleich hier ausprobieren]]</a></p>
+    </div>
+    {{critter}}
+  </div>
+  <div class="folder">
+    {{hero split 2480 1280 "[[Snuffle showing a code project and a picture folder side by side, with Git marks, coloured tags and a preview of the selected file||Snuffle zeigt ein Code-Projekt und einen Bilderordner nebeneinander, mit Git-Zeichen, farbigen Tags und Vorschau der gewählten Datei]]"}}
+  </div>
+</section>
+
+<section class="lead">
+  <h2>[[Opens before you miss it||Offen, bevor du wartest]]</h2>
+  <p>[[Snuffle is written in C++ and starts in about 55 ms on my desktop. A folder with 100,000 files is ready in about 0.2 seconds. Anything slow, like a network drive or a big copy, runs in the background, so the window stays usable.||Snuffle ist in C++ geschrieben und startet auf meinem PC in rund 55 ms. Ein Ordner mit 100.000 Dateien ist in etwa 0,2 Sekunden da. Alles Langsame, zum Beispiel Netzlaufwerke oder große Kopien, läuft im Hintergrund, und das Fenster bleibt bedienbar.]] <a href="https://github.com/DerDieDasLian/snuffle#numbers">[[How this was measured||So wurde gemessen]]</a></p>
+</section>
+
+<section id="try" class="try">
+  <div class="text">
+    <h2>[[Leave the mouse alone||Lass die Maus liegen]]</h2>
+    <p class="needs-js">[[This small copy runs right here. Click into it and use your keyboard, or tap a file twice.||Diese kleine Nachbildung läuft direkt hier. Klick hinein und nimm die Tastatur, oder tippe eine Datei zweimal an.]]</p>
+    <table>
+      <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>[[Pick a file||Datei wählen]]</td></tr>
+      <tr><th scope="row"><kbd>→</kbd> <kbd>←</kbd></th><td>[[Unfold and fold a folder||Ordner auf- und zuklappen]]</td></tr>
+      <tr><th scope="row"><kbd>[[Space||Leertaste]]</kbd></th><td>[[Quick Look||Schnellvorschau]]</td></tr>
+      <tr><th scope="row">[[Just type||Einfach tippen]]</th><td>[[Filter this folder||Ordner filtern]]</td></tr>
+      <tr><th scope="row"><kbd>Esc</kbd></th><td>[[Clear the filter||Filter löschen]]</td></tr>
+    </table>
+    <p>[[In the real app, <kbd>F1</kbd> lists every shortcut, and you can change them all.||In der echten App zeigt <kbd>F1</kbd> alle Kürzel, und du kannst jedes ändern.]]</p>
+  </div>
+  <div class="demo needs-js" id="demo"></div>
+  <noscript><p>[[The demo needs JavaScript. The rest of this page works without it.||Die Vorführung braucht JavaScript. Der Rest der Seite klappt ohne.]]</p></noscript>
+</section>
+
+<section id="features" class="feature quick">
+  <div class="text">
+    <h2>[[Press Space and look inside||Leertaste drücken, reinschauen]]</h2>
+    <p>[[Pictures, videos, music, PDFs and text open right away, and the arrow keys take you to the next file.||Bilder, Videos, Musik, PDFs und Text öffnen sich sofort, und mit den Pfeiltasten geht es zur nächsten Datei.]]</p>
+    <p>[[Press E to work on it. Draw, highlight, add arrows and notes, crop or rotate a picture. In a PDF you can fill in forms, search the text and sort the pages. When you save, the old version goes to the trash.||Mit E bearbeitest du sie. Zeichne, markiere, setz Pfeile und Notizen, schneide Bilder zu oder dreh sie. In PDFs füllst du Formulare aus, durchsuchst den Text und sortierst Seiten. Beim Speichern kommt die alte Version in den Papierkorb.]]</p>
+  </div>
+  <fieldset class="tabs">
+    <legend class="hidden">[[Quick Look with||Schnellvorschau mit]]</legend>
+    <input type="radio" name="ql" id="q1" checked><label for="q1">[[Picture||Bild]]</label>
+    <input type="radio" name="ql" id="q2"><label for="q2">[[PDF form||PDF-Formular]]</label>
+    <input type="radio" name="ql" id="q3"><label for="q3">Video</label>
+    <div class="stage">
+      {{shot quicklook 1960 1280 "[[A sunset picture in Quick Look with a yellow arrow, a circle and the note Keep this one||Ein Sonnenuntergang in der Schnellvorschau mit gelbem Pfeil, Kreis und der Notiz Das behalten]]"}}
+      {{shot pdf 1960 1280 "[[A PDF form being filled in, with a highlighted sentence and small page pictures on the left||Ein PDF-Formular beim Ausfüllen, mit markiertem Satz und kleinen Seitenbildern links]]"}}
+      {{shot video 1960 1280 "[[A video in Quick Look with a play button, timeline and volume slider||Ein Video in der Schnellvorschau mit Abspielknopf, Zeitleiste und Lautstärkeregler]]"}}
+    </div>
+  </fieldset>
+</section>
+
+<section class="feature flip">
+  <div class="text">
+    <h2>[[Git, right where the files are||Git, direkt bei den Dateien]]</h2>
+    <p>[[Changed files are marked in the list. Open the Git panel to switch branches, fetch, pull, push and merge, look at the history, or solve a conflict. It works with local repositories and with any remote your Git already knows.||Geänderte Dateien sind in der Liste markiert. In der Git-Leiste wechselst du Branches, machst Fetch, Pull, Push und Merge, siehst den Verlauf oder löst einen Konflikt. Das klappt lokal und mit jedem Server, den dein Git schon kennt.]]</p>
+  </div>
+  {{shot git 1960 1240 "[[The Git panel next to the file list, with local and remote branches||Die Git-Leiste neben der Dateiliste, mit lokalen und entfernten Branches]]"}}
+</section>
+
+<section class="feature">
+  <div class="text">
+    <h2>[[Databases open like folders||Datenbanken öffnen wie Ordner]]</h2>
+    <p>[[Double-click a SQLite file and you see its tables. For PostgreSQL, MySQL and MariaDB, paste the connection link from Neon, Supabase, PlanetScale or your own server, and Snuffle fills in the rest.||Doppelklick auf eine SQLite-Datei, und du siehst ihre Tabellen. Für PostgreSQL, MySQL und MariaDB fügst du den Verbindungs-Link von Neon, Supabase, PlanetScale oder deinem eigenen Server ein, Snuffle trägt den Rest ein.]]</p>
+    <p>[[You can browse, run SQL, and add, change or delete rows. Everything is read-only until you tick “Allow writing”.||Du kannst blättern, SQL ausführen und Zeilen hinzufügen, ändern oder löschen. Alles ist schreibgeschützt, bis du „Schreiben erlauben“ anhakst.]]</p>
+  </div>
+  {{shot database 1960 1240 "[[A products table in Snuffle with names, prices and stock||Eine Produkttabelle in Snuffle mit Namen, Preisen und Bestand]]"}}
+</section>
+
+<section class="feature flip">
+  <div class="text">
+    <h2>[[Other apps can use it too||Auch für deine anderen Apps]]</h2>
+    <p>[[Make Snuffle the default, and it opens when an app shows you a folder. Apps that use the desktop portal also open and save files through its chooser, with sidebar, search and preview.||Mach Snuffle zum Standard, dann öffnet es sich, wenn dir eine App einen Ordner zeigt. Apps mit Desktop-Portal öffnen und speichern außerdem über seine Dateiauswahl, mit Seitenleiste, Suche und Vorschau.]]</p>
+    <p>[[There is one switch for each, all off at first. Switching one off brings back what you had before.||Dafür gibt es einzelne Schalter, am Anfang sind alle aus. Schaltest du einen ab, ist alles wieder wie vorher.]]</p>
+  </div>
+  {{shot chooser 1840 1120 "[[The Snuffle file chooser asking for a picture to upload, with a preview on the right||Die Dateiauswahl von Snuffle beim Hochladen eines Bildes, mit Vorschau rechts]]"}}
+</section>
+
+<section class="rest">
+  <h2>[[And the everyday things||Und alles für jeden Tag]]</h2>
+  <dl>
+    <div><dt>[[Two folders at once||Zwei Ordner auf einmal]]</dt><dd>[[Ctrl+T splits the window. F5 copies to the other side, F6 moves.||Strg+T teilt das Fenster. F5 kopiert auf die andere Seite, F6 verschiebt.]]</dd></div>
+    <div><dt>[[Servers||Server]]</dt><dd>[[SFTP, FTP and Windows shares open in the same list.||SFTP, FTP und Windows-Freigaben öffnen sich in derselben Liste.]]</dd></div>
+    <div><dt>[[Search||Suche]]</dt><dd>[[Type to filter the folder. Ctrl+F also looks through every subfolder.||Tippen filtert den Ordner. Strg+F durchsucht auch alle Unterordner.]]</dd></div>
+    <div><dt>[[Archives||Archive]]</dt><dd>[[Unpack ZIP and other formats, even with a password, or pack your own.||Entpacke ZIP und andere Formate, auch mit Passwort, oder packe eigene.]]</dd></div>
+    <div><dt>Tags</dt><dd>[[Seven colours, saved on the file itself, in the same place Dolphin uses.||Sieben Farben, gespeichert an der Datei selbst, an derselben Stelle wie bei Dolphin.]]</dd></div>
+    <div><dt>[[Careful copies||Vorsichtiges Kopieren]]</dt><dd>[[Half-copied files never show up under their real name, and nothing is overwritten without asking.||Halbe Kopien tauchen nie unter dem echten Namen auf, und nichts wird ungefragt überschrieben.]]</dd></div>
+    <div><dt>[[Passwords||Passwörter]]</dt><dd>[[If you want, database passwords go into your system keyring. They are never written to the settings file.||Wenn du willst, landen Datenbank-Passwörter im Schlüsselbund des Systems. In der Einstellungsdatei stehen sie nie.]]</dd></div>
+    <div><dt>Updates</dt><dd>[[Snuffle can look for new versions once a day. You decide if it asks, installs them, or stays quiet.||Snuffle kann einmal am Tag nach neuen Versionen sehen. Du bestimmst, ob es fragt, installiert oder nichts tut.]]</dd></div>
+  </dl>
+</section>
+
+<section class="looks">
+  <div class="text">
+    <h2>[[Make it yours, or make it smaller||Mach es zu deinem oder mach es kleiner]]</h2>
+    <p>[[Pick one of three styles, or change the colours yourself. There are more than 100 settings: hide any part you don't use, move and rename what's in the sidebar, change every shortcut. Then export it all as one file and share it.||Wähle einen von drei Stilen oder ändere die Farben selbst. Es gibt über 100 Einstellungen: Blende aus, was du nicht brauchst, sortiere die Seitenleiste um, ändere jedes Kürzel. Danach exportierst du alles als eine Datei und teilst sie.]]</p>
+  </div>
+  <fieldset class="tabs">
+    <legend class="hidden">[[Show a look||Aussehen zeigen]]</legend>
+    <input type="radio" name="look" id="l1" checked><label for="l1">Finder</label>
+    <input type="radio" name="look" id="l2"><label for="l2">[[Flat||Flach]]</label>
+    <input type="radio" name="look" id="l3"><label for="l3">Expressive</label>
+    <input type="radio" name="look" id="l4"><label for="l4">[[Your own||Dein eigener]]</label>
+    <input type="radio" name="look" id="l5"><label for="l5">[[Settings||Einstellungen]]</label>
+    <div class="stage">
+      {{shot finder 1960 1240 "[[The Finder style with round window buttons on the left and blue folders||Der Finder-Stil mit runden Fensterknöpfen links und blauen Ordnern]]"}}
+      {{shot flat 1960 1240 "[[The Flat style with green accents, line icons and the path at the top||Der flache Stil mit grünen Akzenten, Linien-Icons und dem Pfad oben]]"}}
+      {{shot expressive 1960 1240 "[[The Expressive style with violet tones, round buttons and rounded rows||Der Stil Expressive mit violetten Tönen, runden Knöpfen und runden Zeilen]]"}}
+      {{shot custom 1960 1240 "[[A self-made purple look with pink folders and a shorter sidebar||Ein selbst gemachter lila Stil mit rosa Ordnern und kürzerer Seitenleiste]]"}}
+      {{shot settings 1720 1280 "[[The keyboard page of the settings, where every shortcut can be changed||Die Tastatur-Seite der Einstellungen, auf der man jedes Kürzel ändern kann]]"}}
+    </div>
+  </fieldset>
+</section>
+
+<section id="agents" class="feature agents">
+  <div class="text">
+    <h2>[[“This file here” finally works||„Die Datei hier“ klappt endlich]]</h2>
+    <p>[[An AI agent can already read files in a terminal. It just doesn't know which one you are looking at. Turn on agent access, and Claude Code or any other MCP program can see your open folders and selection, and point to a file in your window.||Ein KI-Agent kann im Terminal längst Dateien lesen. Er weiß nur nicht, welche du gerade ansiehst. Schalte den Zugriff ein, dann sehen Claude Code und andere MCP-Programme deine offenen Ordner und deine Auswahl und können dir eine Datei im Fenster zeigen.]]</p>
+    <p>[[It is off until you switch it on. Agents can't open, change or delete files through Snuffle. They can read a database only if you share it, and they never see its password. If you also let them change one, Snuffle shows you the exact command first and waits for your yes.||Das ist aus, bis du es einschaltest. Agenten können über Snuffle keine Dateien öffnen, ändern oder löschen. Datenbanken lesen sie nur, wenn du sie freigibst, und das Passwort sehen sie nie. Erlaubst du auch Änderungen, zeigt dir Snuffle erst den genauen Befehl und wartet auf dein Ja.]]</p>
+  </div>
+  {{shot ask 1080 534 "[[Snuffle asking whether an AI agent may change the price of one product, with the exact SQL command||Snuffle fragt, ob ein KI-Agent den Preis eines Produkts ändern darf, und zeigt den genauen SQL-Befehl]]"}}
+  <div class="term">
+    <pre tabindex="0"><code>claude mcp add snuffle -- ~/.local/bin/snuffle --mcp</code></pre>
+    <button type="button" data-copy>[[Copy||Kopieren]]</button>
+  </div>
+</section>
+
+<section id="questions" class="questions">
+  <h2>[[Good questions||Gute Fragen]]</h2>
+  <div>
+    <details><summary>[[Is Snuffle free?||Ist Snuffle kostenlos?]]</summary><p>[[Yes. It is free software under the GPL, version 3 or later. There is no paid version, no account, no ads and no tracking.||Ja. Es ist freie Software unter der GPL, Version 3 oder neuer. Es gibt keine Bezahlversion, kein Konto, keine Werbung und kein Tracking.]]</p></details>
+    <details><summary>[[Which Linux does it run on?||Auf welchem Linux läuft es?]]</summary><p>[[I use it on an Arch-based system with Wayland. On Debian 12, Ubuntu 24.04, Fedora 45 and openSUSE Tumbleweed I tested that it installs and starts, but not every feature.||Ich nutze es auf einem Arch-System mit Wayland. Auf Debian 12, Ubuntu 24.04, Fedora 45 und openSUSE Tumbleweed habe ich getestet, dass es sich installieren und starten lässt, aber nicht jede Funktion.]]</p></details>
+    <details><summary>[[Is it the Finder from macOS?||Ist das der Finder von macOS?]]</summary><p>[[No. It is written from scratch for Linux and has nothing to do with Apple. The list view, tags and Quick Look work in a similar way because they are good ideas.||Nein. Es ist komplett neu für Linux geschrieben und hat nichts mit Apple zu tun. Listenansicht, Tags und Schnellvorschau funktionieren ähnlich, weil es gute Ideen sind.]]</p></details>
+    <details><summary>[[Does it send my data anywhere?||Schickt es meine Daten irgendwohin?]]</summary><p>[[Snuffle talks to the servers you connect to, and asks GitHub once a day for updates, which you can turn off. If you let an AI agent in, whatever it reads goes to that agent's provider.||Snuffle spricht mit den Servern, die du verbindest, und fragt GitHub einmal am Tag nach Updates. Das lässt sich abschalten. Lässt du einen KI-Agenten hinein, geht das, was er liest, an dessen Anbieter.]]</p></details>
+    <details><summary>[[Does it replace my file manager?||Ersetzt es meinen Dateimanager?]]</summary><p>[[Only if you say so. You can run it next to Dolphin, Nautilus or Thunar and make it the default later.||Nur, wenn du das willst. Du kannst es neben Dolphin, Nautilus oder Thunar benutzen und später zum Standard machen.]]</p></details>
+    <details><summary>[[When is it not for me?||Wann ist es nichts für mich?]]</summary><p>[[If you want an icon or gallery view, or plugins. Snuffle does one list view and tries to do it well.||Wenn du eine Symbol- oder Galerieansicht oder Plugins willst. Snuffle hat eine einzige Listenansicht und will die gut machen.]]</p></details>
+  </div>
+</section>
+
+<section id="install" class="install">
+  <h2>[[Install it||So installierst du es]]</h2>
+  <p>[[Paste this into a terminal. It installs everything Snuffle needs with your package manager, then Snuffle itself. It also updates an older version.||Füg das in ein Terminal ein. Es installiert mit deinem Paketmanager alles, was Snuffle braucht, und danach Snuffle selbst. Eine ältere Version wird dabei aktualisiert.]]</p>
+  <div class="term">
+    <pre tabindex="0"><code>curl -fsSL {{url}}install.sh | sh</code></pre>
+    <button type="button" data-copy>[[Copy||Kopieren]]</button>
+  </div>
+  <p>[[It works on Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE Tumbleweed and their relatives, as long as they are that new or newer. No <code>curl</code>? Use <code>wget -qO- {{url}}install.sh | sh</code>.||Das klappt auf Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE Tumbleweed und Verwandten, wenn sie mindestens so neu sind. Kein <code>curl</code>? Nimm <code>wget -qO- {{url}}install.sh | sh</code>.]]</p>
+  <div class="more">
+    <details><summary>[[What does the command do?||Was macht der Befehl?]]</summary><p>[[It downloads the latest release from GitHub and compares it with its checksum. It lists the packages Snuffle uses and installs the missing ones, which is the only step that needs your password. Snuffle itself goes into <code>~/.local</code>. You can <a href="{{root}}install.sh">read the script</a> first.||Er lädt die neueste Version von GitHub und vergleicht sie mit ihrer Prüfsumme. Dann zeigt er die Pakete, die Snuffle nutzt, und installiert die fehlenden. Nur dafür braucht er dein Passwort. Snuffle selbst landet in <code>~/.local</code>. Du kannst <a href="{{root}}install.sh">das Skript vorher lesen</a>.]]</p></details>
+    <details><summary>[[How do I remove it?||Wie werde ich es wieder los?]]</summary><p>[[Run <code>curl -fsSL {{url}}install.sh | sh -s -- --uninstall</code>. Your files and settings stay, and so do the packages, because other programs may use them.||Mit <code>curl -fsSL {{url}}install.sh | sh -s -- --uninstall</code>. Deine Dateien und Einstellungen bleiben, die Pakete auch, weil andere Programme sie brauchen könnten.]]</p></details>
+    <details><summary>[[Can I build it myself?||Kann ich es selbst bauen?]]</summary><p>[[Yes, it takes four commands. The <a href="https://github.com/DerDieDasLian/snuffle#build-it-yourself">README</a> has them. On ARM computers this is the only way so far.||Ja, mit vier Befehlen. Sie stehen in der <a href="https://github.com/DerDieDasLian/snuffle/blob/main/README.de.md#selbst-bauen">README</a>. Auf ARM-Computern geht es bisher nur so.]]</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <img src="{{root}}img/whirlybyte.png" width="{{bw}}" height="{{bh}}" loading="lazy" alt="whirlybyte">
+  <p>[[Snuffle is a side project. My main project is <a href="https://github.com/DerDieDasLian/sinceus">Since Us</a>, so I can only answer some of the issues.||Snuffle ist ein Nebenprojekt. Mein Hauptprojekt ist <a href="https://github.com/DerDieDasLian/sinceus">Since Us</a>, deshalb kann ich nur einen Teil der Issues beantworten.]]</p>
+  <p class="links"><a href="https://github.com/DerDieDasLian/snuffle">[[Source code||Quellcode]]</a> <a href="https://github.com/DerDieDasLian/snuffle/blob/main/[[CHANGELOG.md||CHANGELOG.de.md]]">[[What's new||Was ist neu]]</a> <a href="https://github.com/DerDieDasLian/snuffle/blob/main/LICENSE">[[License||Lizenz]]</a> <a href="[[legal.html||impressum.html]]">[[Legal notice||Impressum]]</a> <a href="[[privacy.html||datenschutz.html]]">[[Privacy||Datenschutz]]</a></p>
+</footer>
+<script src="{{root}}page.js" defer></script>
+</body>
+</html>

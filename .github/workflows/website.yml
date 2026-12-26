@@ -1,0 +1,31 @@
+# Publishes the website folder on GitHub Pages. Once per repository: Settings → Pages → Source → GitHub Actions, and enter the custom domain there.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/website.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          python3 website/build.py
+          git diff --exit-code || { echo "Run python3 website/build.py and commit the result"; exit 1; }
+          rm -r website/src website/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+      - id: pages
+        uses: actions/deploy-pages@v5

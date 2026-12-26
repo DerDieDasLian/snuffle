@@ -1,0 +1,22 @@
+include(snuffle.pri)
+TARGET = snuffle
+SOURCES += main.cpp
+isEmpty(PREFIX): PREFIX = $$(HOME)/.local
+desktopfile.input = data/snuffle.desktop.in
+desktopfile.output = build/snuffle.desktop
+QMAKE_SUBSTITUTES += desktopfile
+target.path = $$PREFIX/bin
+desktop.files = build/snuffle.desktop
+desktop.CONFIG += no_check_exist
+desktop.path = $$PREFIX/share/applications
+icon.files = data/snuffle.svg
+icon.path = $$PREFIX/share/icons/hicolor/scalable/apps
+icon16.files = data/icons/16/snuffle.png
+icon16.path = $$PREFIX/share/icons/hicolor/16x16/apps
+icon24.files = data/icons/24/snuffle.png
+icon24.path = $$PREFIX/share/icons/hicolor/24x24/apps
+icon32.files = data/icons/32/snuffle.png
+icon32.path = $$PREFIX/share/icons/hicolor/32x32/apps
+symbolic.files = data/icons/snuffle-symbolic.svg
+symbolic.path = $$PREFIX/share/icons/hicolor/symbolic/apps
+INSTALLS += target desktop icon icon16 icon24 icon32 symbolic

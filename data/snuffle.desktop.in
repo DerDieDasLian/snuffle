@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Snuffle
+GenericName=File Manager
+GenericName[de]=Dateimanager
+Comment=Fast file manager with split view, Git and databases
+Comment[de]=Schneller Dateimanager mit geteilter Ansicht, Git und Datenbanken
+Exec=$$PREFIX/bin/snuffle %u
+Icon=snuffle
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupNotify=true

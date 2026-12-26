@@ -1,0 +1,8 @@
+build/
+Makefile
+.qmake.stash
+/snuffle
+tests/test
+tests/build/
+tests/Makefile
+dist/

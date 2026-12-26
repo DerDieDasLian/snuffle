@@ -1,0 +1,53 @@
+# Changelog
+
+## 0.7.0
+
+- **Default app:** under Settings → Default app, Snuffle can open folders for other apps, answer “Show in folder”, and provide the window for picking files.
+- **File chooser:** a small window with sidebar, preview, search and file filters for opening and saving. It works with apps that use the desktop portal.
+- **Closer to Finder:** a selection of several rows is one block, stripes run to the bottom, buttons sit in rounded groups, and dragging shows the names and a count. The window takes on a little of your accent colour, which you can turn off.
+- **Quick Look:** press Space to open pictures, videos, music, PDFs and text in a window of their own. The arrow keys move on to the next file, and videos and music have a volume slider.
+- **Edit right there:** press E to draw, highlight, add arrows, shapes and text. Crop, rotate, mirror and resize pictures. In PDFs, search and copy text, fill in forms, and move, remove or add pages. The old version goes to the trash.
+- **Third style:** “Expressive” follows Material 3, with colours made from your accent colour, round shapes and buttons that change shape.
+- **New icon:** the same critter in its folder, redrawn without the thick outline and with its own version for small sizes.
+- **Dropdowns:** menus for choosing a value now look like the ones in macOS and match every style.
+- **Dialogs:** settings and all other windows now have a close button, and Esc closes them too. Dialogs, menus and the shortcut overview are redesigned.
+- **AI agents can change databases:** only in databases where you allow it, and Snuffle asks you before each change. You can relax that or turn changes off.
+- **Skill for agents:** one click teaches Claude Code when and how to use Snuffle.
+- **One command to install:** it also installs the packages Snuffle needs. The same download runs on Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE and newer.
+
+## 0.6.0
+
+- **More databases:** besides PostgreSQL, Snuffle opens MySQL, MariaDB and SQLite files.
+- **Connection links:** paste the link from Neon, Supabase, PlanetScale, Railway and others, and Snuffle fills in the rest.
+- **Edit rows:** add, change and delete rows without writing SQL, once you tick “Allow writing”.
+- **Passwords:** if you want, Snuffle stores database passwords in your system keyring, never in its own settings file.
+- **Hide and rearrange:** sidebar sections and entries, toolbar buttons, context menu items and more. You can also rename sidebar entries.
+- **Your own look:** choose colours for background, sidebar, text and folders, or use your own style file. Settings can be exported and shared.
+- **AI agents:** Claude Code and other MCP programs can see what you have open, show you files and read databases you share. Off until you turn it on.
+
+## 0.5.0
+
+- **New name:** Flott is now called Snuffle, and it has a new icon.
+
+## 0.4.0
+
+- **Second style:** “Flat” has its own colours and line icons, the path at the top and the window buttons on the right. Choose it under Appearance.
+- **One folder at a time:** Snuffle now starts without split view. You can change that under General, or press Ctrl+T.
+
+## 0.3.0
+
+- **Updates:** Snuffle can look for new versions once a day and install them. You decide in the settings: ask first, install automatically, or off.
+- **What's new:** after an update, Snuffle shows what changed.
+- **English:** the whole app is now available in English and German.
+- Tags are stored with English names. Tags you already set still work.
+
+## 0.2.0
+
+- **New look:** much closer to Finder, with window buttons, a full-height sidebar, unfolding folders and new file icons.
+- **Git panel:** branches, fetch, pull, push, merge, conflicts, commits and history.
+- **Settings:** more than 80 options, and every shortcut can be changed.
+- Music files show their cover, title and length.
+
+## 0.1.0
+
+- First version: list and split view, preview, search, tags, archives, Git status, servers and PostgreSQL.

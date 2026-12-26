@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snuffle: a fast, Finder-style file manager for Linux</title>
+<meta name="description" content="Free file manager for Linux with a Finder-style list view, Quick Look for pictures, video and PDFs, split view, Git, SFTP and databases built in.">
+<link rel="canonical" href="https://snuffle.whirlybyte.dev/">
+<link rel="alternate" hreflang="en" href="https://snuffle.whirlybyte.dev/">
+<link rel="alternate" hreflang="de" href="https://snuffle.whirlybyte.dev/de/">
+<link rel="alternate" hreflang="x-default" href="https://snuffle.whirlybyte.dev/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E3B2A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snuffle">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://snuffle.whirlybyte.dev/">
+<meta property="og:title" content="Snuffle sniffs out your files">
+<meta property="og:description" content="A fast, free file manager for Linux with Quick Look, Git, servers and databases built in.">
+<meta property="og:image" content="https://snuffle.whirlybyte.dev/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The green Snuffle critter looking out of a yellow folder">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/snuffle.svg" type="image/svg+xml">
+<link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/WhirlybyteDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Snuffle","description":"A fast, Finder-style file manager for Linux","url":"https://snuffle.whirlybyte.dev/","image":"https://snuffle.whirlybyte.dev/img/icon-512.png","screenshot":"https://snuffle.whirlybyte.dev/img/split.webp","operatingSystem":"Linux","applicationCategory":"UtilitiesApplication","isAccessibleForFree":true,"inLanguage":["en","de"],"license":"https://www.gnu.org/licenses/gpl-3.0.html","sameAs":"https://github.com/DerDieDasLian/snuffle","author":{"@type":"Organization","name":"whirlybyte"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="#"><img src="img/snuffle.svg" width="36" height="36" alt="">Snuffle</a>
+  <nav aria-label="Page">
+    <a href="#try">Try it</a>
+    <a href="#features">Features</a>
+    <a href="#questions">Questions</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/DerDieDasLian/snuffle">GitHub</a>
+    <a href="de/" lang="de" hreflang="de">Deutsch</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="intro">
+    <div class="words">
+      <h1>Sniffs out your files.</h1>
+      <p>Snuffle is a small, fast file manager for Linux. It has the calm list view of Finder, and it opens Git repositories, servers and databases like any other folder.</p>
+      <p class="go"><a class="button" href="#install">Install Snuffle</a> <a class="plain" href="#try">Try it on this page</a></p>
+    </div>
+    <svg class="critter" viewBox="16 4 96 94" aria-hidden="true">
+      <defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5CD08A"/><stop offset="1" stop-color="#259257"/></linearGradient><linearGradient id="ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3FF8C"/><stop offset="1" stop-color="#8FDB55"/></linearGradient><linearGradient id="snout" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDF9DF"/><stop offset="1" stop-color="#9FE2B0"/></linearGradient><linearGradient id="nose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23543F"/><stop offset="1" stop-color="#08251A"/></linearGradient><linearGradient id="dip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B4A2C" stop-opacity="0"/><stop offset="1" stop-color="#0B4A2C" stop-opacity=".55"/></linearGradient></defs>
+      <path d="M25 52C21 34 21 15 25.500 9.500c1.400-1.700 3.500-1.800 5.500-1C40 12 47.500 18.500 52 24.600c8-1.900 16-1.900 24 0C80.500 18.500 88 12 97 8.500c2-.8 4.100-.7 5.500 1C107 15 107 34 103 52c4 12 5 30 3 50H22c-2-20-1-38 3-50z" fill="url(#fur)"/><path d="M30.500 38c-1.700-9.500-1.600-17.500-.2-20.800C36.500 20 41.500 24.600 45 29.500c-6 1.800-11 4.700-14.500 8.500zM97.500 38c1.700-9.500 1.600-17.500.2-20.800C91.500 20 86.500 24.600 83 29.500c6 1.800 11 4.700 14.500 8.500z" fill="url(#ear)"/>
+      <path d="M21 74H107c.2 9-.1 18-1 28H22c-.9-10-1.200-19-1-28z" fill="url(#dip)"/>
+      <ellipse cx="42" cy="50" rx="8.600" ry="10.400" fill="#0D1117"/><ellipse cx="86" cy="50" rx="8.600" ry="10.400" fill="#0D1117"/>
+      <g class="shine" fill="#fff"><circle cx="40.500" cy="47" r="3.400"/><circle cx="84.500" cy="47" r="3.400"/><circle cx="45" cy="54.600" r="1.600" opacity=".55"/><circle cx="89" cy="54.600" r="1.600" opacity=".55"/></g>
+      <path d="M64 56c16 0 28 8.600 28 20.500C92 87.600 82.500 94 73.500 94c-3.900 0-7-1.200-9.500-3.400C61.500 92.800 58.400 94 54.500 94 45.500 94 36 87.600 36 76.500 36 64.600 48 56 64 56z" fill="url(#snout)"/><path d="M64 78v7.500M64 85.500c-1.900 2.400-4.600 3.200-7.600 2.600M64 85.500c1.900 2.400 4.600 3.200 7.600 2.600" fill="none" stroke="#0E3B2A" stroke-width="3" stroke-linecap="round"/>
+      <g class="nose"><path d="M49.500 62.500C49.500 56 56 53 64 53s14.500 3 14.500 9.500S71 78.500 64 78.500 49.500 69 49.500 62.500z" fill="url(#nose)"/><ellipse cx="59" cy="58.800" rx="5" ry="2.500" fill="#fff" opacity=".8"/></g>
+    </svg>
+  </div>
+  <div class="folder">
+    <img class="shot" fetchpriority="high" src="img/split.webp" srcset="img/split-small.webp 1240w, img/split.webp 2480w" sizes="(min-width: 1320px) 1200px, 92vw" width="2480" height="1280" alt="Snuffle showing a code project and a picture folder side by side, with Git marks, coloured tags and a preview of the selected file">
+  </div>
+</section>
+
+<section class="lead">
+  <h2>Opens before you miss it</h2>
+  <p>Snuffle is written in C++ and starts in about 55 ms on my desktop. A folder with 100,000 files is ready in about 0.2 seconds. Anything slow, like a network drive or a big copy, runs in the background, so the window stays usable. <a href="https://github.com/DerDieDasLian/snuffle#numbers">How this was measured</a></p>
+</section>
+
+<section id="try" class="try">
+  <div class="text">
+    <h2>Leave the mouse alone</h2>
+    <p class="needs-js">This small copy runs right here. Click into it and use your keyboard, or tap a file twice.</p>
+    <table>
+      <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Pick a file</td></tr>
+      <tr><th scope="row"><kbd>→</kbd> <kbd>←</kbd></th><td>Unfold and fold a folder</td></tr>
+      <tr><th scope="row"><kbd>Space</kbd></th><td>Quick Look</td></tr>
+      <tr><th scope="row">Just type</th><td>Filter this folder</td></tr>
+      <tr><th scope="row"><kbd>Esc</kbd></th><td>Clear the filter</td></tr>
+    </table>
+    <p>In the real app, <kbd>F1</kbd> lists every shortcut, and you can change them all.</p>
+  </div>
+  <div class="demo needs-js" id="demo"></div>
+  <noscript><p>The demo needs JavaScript. The rest of this page works without it.</p></noscript>
+</section>
+
+<section id="features" class="feature quick">
+  <div class="text">
+    <h2>Press Space and look inside</h2>
+    <p>Pictures, videos, music, PDFs and text open right away, and the arrow keys take you to the next file.</p>
+    <p>Press E to work on it. Draw, highlight, add arrows and notes, crop or rotate a picture. In a PDF you can fill in forms, search the text and sort the pages. When you save, the old version goes to the trash.</p>
+  </div>
+  <fieldset class="tabs">
+    <legend class="hidden">Quick Look with</legend>
+    <input type="radio" name="ql" id="q1" checked><label for="q1">Picture</label>
+    <input type="radio" name="ql" id="q2"><label for="q2">PDF form</label>
+    <input type="radio" name="ql" id="q3"><label for="q3">Video</label>
+    <div class="stage">
+      <img class="shot" loading="lazy" decoding="async" src="img/quicklook.webp" srcset="img/quicklook-small.webp 980w, img/quicklook.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1280" alt="A sunset picture in Quick Look with a yellow arrow, a circle and the note Keep this one">
+      <img class="shot" loading="lazy" decoding="async" src="img/pdf.webp" srcset="img/pdf-small.webp 980w, img/pdf.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1280" alt="A PDF form being filled in, with a highlighted sentence and small page pictures on the left">
+      <img class="shot" loading="lazy" decoding="async" src="img/video.webp" srcset="img/video-small.webp 980w, img/video.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1280" alt="A video in Quick Look with a play button, timeline and volume slider">
+    </div>
+  </fieldset>
+</section>
+
+<section class="feature flip">
+  <div class="text">
+    <h2>Git, right where the files are</h2>
+    <p>Changed files are marked in the list. Open the Git panel to switch branches, fetch, pull, push and merge, look at the history, or solve a conflict. It works with local repositories and with any remote your Git already knows.</p>
+  </div>
+  <img class="shot" loading="lazy" decoding="async" src="img/git.webp" srcset="img/git-small.webp 980w, img/git.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="The Git panel next to the file list, with local and remote branches">
+</section>
+
+<section class="feature">
+  <div class="text">
+    <h2>Databases open like folders</h2>
+    <p>Double-click a SQLite file and you see its tables. For PostgreSQL, MySQL and MariaDB, paste the connection link from Neon, Supabase, PlanetScale or your own server, and Snuffle fills in the rest.</p>
+    <p>You can browse, run SQL, and add, change or delete rows. Everything is read-only until you tick “Allow writing”.</p>
+  </div>
+  <img class="shot" loading="lazy" decoding="async" src="img/database.webp" srcset="img/database-small.webp 980w, img/database.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="A products table in Snuffle with names, prices and stock">
+</section>
+
+<section class="feature flip">
+  <div class="text">
+    <h2>Other apps can use it too</h2>
+    <p>Make Snuffle the default, and it opens when an app shows you a folder. Apps that use the desktop portal also open and save files through its chooser, with sidebar, search and preview.</p>
+    <p>There is one switch for each, all off at first. Switching one off brings back what you had before.</p>
+  </div>
+  <img class="shot" loading="lazy" decoding="async" src="img/chooser.webp" srcset="img/chooser-small.webp 920w, img/chooser.webp 1840w" sizes="(min-width: 1000px) 720px, 92vw" width="1840" height="1120" alt="The Snuffle file chooser asking for a picture to upload, with a preview on the right">
+</section>
+
+<section class="rest">
+  <h2>And the everyday things</h2>
+  <dl>
+    <div><dt>Two folders at once</dt><dd>Ctrl+T splits the window. F5 copies to the other side, F6 moves.</dd></div>
+    <div><dt>Servers</dt><dd>SFTP, FTP and Windows shares open in the same list.</dd></div>
+    <div><dt>Search</dt><dd>Type to filter the folder. Ctrl+F also looks through every subfolder.</dd></div>
+    <div><dt>Archives</dt><dd>Unpack ZIP and other formats, even with a password, or pack your own.</dd></div>
+    <div><dt>Tags</dt><dd>Seven colours, saved on the file itself, in the same place Dolphin uses.</dd></div>
+    <div><dt>Careful copies</dt><dd>Half-copied files never show up under their real name, and nothing is overwritten without asking.</dd></div>
+    <div><dt>Passwords</dt><dd>If you want, database passwords go into your system keyring. They are never written to the settings file.</dd></div>
+    <div><dt>Updates</dt><dd>Snuffle can look for new versions once a day. You decide if it asks, installs them, or stays quiet.</dd></div>
+  </dl>
+</section>
+
+<section class="looks">
+  <div class="text">
+    <h2>Make it yours, or make it smaller</h2>
+    <p>Pick one of three styles, or change the colours yourself. There are more than 100 settings: hide any part you don't use, move and rename what's in the sidebar, change every shortcut. Then export it all as one file and share it.</p>
+  </div>
+  <fieldset class="tabs">
+    <legend class="hidden">Show a look</legend>
+    <input type="radio" name="look" id="l1" checked><label for="l1">Finder</label>
+    <input type="radio" name="look" id="l2"><label for="l2">Flat</label>
+    <input type="radio" name="look" id="l3"><label for="l3">Expressive</label>
+    <input type="radio" name="look" id="l4"><label for="l4">Your own</label>
+    <input type="radio" name="look" id="l5"><label for="l5">Settings</label>
+    <div class="stage">
+      <img class="shot" loading="lazy" decoding="async" src="img/finder.webp" srcset="img/finder-small.webp 980w, img/finder.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="The Finder style with round window buttons on the left and blue folders">
+      <img class="shot" loading="lazy" decoding="async" src="img/flat.webp" srcset="img/flat-small.webp 980w, img/flat.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="The Flat style with green accents, line icons and the path at the top">
+      <img class="shot" loading="lazy" decoding="async" src="img/expressive.webp" srcset="img/expressive-small.webp 980w, img/expressive.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="The Expressive style with violet tones, round buttons and rounded rows">
+      <img class="shot" loading="lazy" decoding="async" src="img/custom.webp" srcset="img/custom-small.webp 980w, img/custom.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="A self-made purple look with pink folders and a shorter sidebar">
+      <img class="shot" loading="lazy" decoding="async" src="img/settings.webp" srcset="img/settings-small.webp 860w, img/settings.webp 1720w" sizes="(min-width: 1000px) 720px, 92vw" width="1720" height="1280" alt="The keyboard page of the settings, where every shortcut can be changed">
+    </div>
+  </fieldset>
+</section>
+
+<section id="agents" class="feature agents">
+  <div class="text">
+    <h2>“This file here” finally works</h2>
+    <p>An AI agent can already read files in a terminal. It just doesn't know which one you are looking at. Turn on agent access, and Claude Code or any other MCP program can see your open folders and selection, and point to a file in your window.</p>
+    <p>It is off until you switch it on. Agents can't open, change or delete files through Snuffle. They can read a database only if you share it, and they never see its password. If you also let them change one, Snuffle shows you the exact command first and waits for your yes.</p>
+  </div>
+  <img class="shot" loading="lazy" decoding="async" src="img/ask.webp" srcset="img/ask-small.webp 540w, img/ask.webp 1080w" sizes="(min-width: 1000px) 720px, 92vw" width="1080" height="534" alt="Snuffle asking whether an AI agent may change the price of one product, with the exact SQL command">
+  <div class="term">
+    <pre tabindex="0"><code>claude mcp add snuffle -- ~/.local/bin/snuffle --mcp</code></pre>
+    <button type="button" data-copy>Copy</button>
+  </div>
+</section>
+
+<section id="questions" class="questions">
+  <h2>Good questions</h2>
+  <div>
+    <details><summary>Is Snuffle free?</summary><p>Yes. It is free software under the GPL, version 3 or later. There is no paid version, no account, no ads and no tracking.</p></details>
+    <details><summary>Which Linux does it run on?</summary><p>I use it on an Arch-based system with Wayland. On Debian 12, Ubuntu 24.04, Fedora 45 and openSUSE Tumbleweed I tested that it installs and starts, but not every feature.</p></details>
+    <details><summary>Is it the Finder from macOS?</summary><p>No. It is written from scratch for Linux and has nothing to do with Apple. The list view, tags and Quick Look work in a similar way because they are good ideas.</p></details>
+    <details><summary>Does it send my data anywhere?</summary><p>Snuffle talks to the servers you connect to, and asks GitHub once a day for updates, which you can turn off. If you let an AI agent in, whatever it reads goes to that agent's provider.</p></details>
+    <details><summary>Does it replace my file manager?</summary><p>Only if you say so. You can run it next to Dolphin, Nautilus or Thunar and make it the default later.</p></details>
+    <details><summary>When is it not for me?</summary><p>If you want an icon or gallery view, or plugins. Snuffle does one list view and tries to do it well.</p></details>
+  </div>
+</section>
+
+<section id="install" class="install">
+  <h2>Install it</h2>
+  <p>Paste this into a terminal. It installs everything Snuffle needs with your package manager, then Snuffle itself. It also updates an older version.</p>
+  <div class="term">
+    <pre tabindex="0"><code>curl -fsSL https://snuffle.whirlybyte.dev/install.sh | sh</code></pre>
+    <button type="button" data-copy>Copy</button>
+  </div>
+  <p>It works on Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE Tumbleweed and their relatives, as long as they are that new or newer. No <code>curl</code>? Use <code>wget -qO- https://snuffle.whirlybyte.dev/install.sh | sh</code>.</p>
+  <div class="more">
+    <details><summary>What does the command do?</summary><p>It downloads the latest release from GitHub and compares it with its checksum. It lists the packages Snuffle uses and installs the missing ones, which is the only step that needs your password. Snuffle itself goes into <code>~/.local</code>. You can <a href="install.sh">read the script</a> first.</p></details>
+    <details><summary>How do I remove it?</summary><p>Run <code>curl -fsSL https://snuffle.whirlybyte.dev/install.sh | sh -s -- --uninstall</code>. Your files and settings stay, and so do the packages, because other programs may use them.</p></details>
+    <details><summary>Can I build it myself?</summary><p>Yes, it takes four commands. The <a href="https://github.com/DerDieDasLian/snuffle#build-it-yourself">README</a> has them. On ARM computers this is the only way so far.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <img src="img/whirlybyte.png" width="190" height="54" loading="lazy" alt="whirlybyte">
+  <p>Snuffle is a side project. My main project is <a href="https://github.com/DerDieDasLian/sinceus">Since Us</a>, so I can only answer some of the issues.</p>
+  <p class="links"><a href="https://github.com/DerDieDasLian/snuffle">Source code</a> <a href="https://github.com/DerDieDasLian/snuffle/blob/main/CHANGELOG.md">What's new</a> <a href="https://github.com/DerDieDasLian/snuffle/blob/main/LICENSE">License</a> <a href="legal.html">Legal notice</a> <a href="privacy.html">Privacy</a></p>
+</footer>
+<script src="page.js" defer></script>
+</body>
+</html>

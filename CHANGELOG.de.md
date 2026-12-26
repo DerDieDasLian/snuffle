@@ -1,0 +1,53 @@
+# Changelog
+
+## 0.7.0
+
+- **Standard-App:** Unter Einstellungen → Standard-App kann Snuffle Ordner für andere Apps öffnen, „Im Ordner zeigen“ übernehmen und das Fenster zur Dateiauswahl stellen.
+- **Dateiauswahl:** Ein kleines Fenster mit Seitenleiste, Vorschau, Suche und Dateifiltern zum Öffnen und Speichern. Es klappt mit Apps, die das Desktop-Portal nutzen.
+- **Näher am Finder:** Mehrere ausgewählte Zeilen sind ein Block, die Streifen laufen bis unten, Knöpfe sitzen in runden Gruppen, und beim Ziehen siehst du Namen und Anzahl. Das Fenster nimmt etwas von deiner Akzentfarbe an, das lässt sich abschalten.
+- **Schnellvorschau:** Die Leertaste öffnet Bilder, Videos, Musik, PDFs und Text in einem eigenen Fenster. Mit den Pfeiltasten geht es zur nächsten Datei, Videos und Musik haben einen Lautstärkeregler.
+- **Direkt dort bearbeiten:** Mit E kannst du zeichnen, markieren und Pfeile, Formen und Text einfügen. Bilder lassen sich zuschneiden, drehen, spiegeln und in der Größe ändern. In PDFs kannst du Text suchen und kopieren, Formulare ausfüllen und Seiten verschieben, entfernen oder anhängen. Die alte Version kommt in den Papierkorb.
+- **Dritter Stil:** „Expressive“ folgt Material 3, mit Farben aus deiner Akzentfarbe, runden Formen und Knöpfen, die ihre Form ändern.
+- **Neues Icon:** Dasselbe Tier in seinem Ordner, neu gezeichnet ohne dicken Rand und mit eigener Version für kleine Größen.
+- **Auswahlmenüs:** Sie sehen jetzt aus wie in macOS und passen zu jedem Stil.
+- **Dialoge:** Einstellungen und alle anderen Fenster haben jetzt einen Knopf zum Schließen, Esc geht auch. Dialoge, Menüs und die Kürzel-Übersicht sind neu gestaltet.
+- **KI-Agenten dürfen Datenbanken ändern:** Nur in Datenbanken, bei denen du es erlaubst, und Snuffle fragt vor jeder Änderung. Das kannst du lockern oder Änderungen ganz abschalten.
+- **Skill für Agenten:** Ein Klick bringt Claude Code bei, wann und wie es Snuffle nutzt.
+- **Installation mit einem Befehl:** Er installiert auch die Pakete, die Snuffle braucht. Derselbe Download läuft auf Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE und allem Neueren.
+
+## 0.6.0
+
+- **Mehr Datenbanken:** Neben PostgreSQL öffnet Snuffle jetzt auch MySQL, MariaDB und SQLite-Dateien.
+- **Verbindungs-Links:** Füge den Link von Neon, Supabase, PlanetScale, Railway und anderen ein, Snuffle trägt den Rest ein.
+- **Zeilen bearbeiten:** Zeilen hinzufügen, ändern und löschen, ganz ohne SQL, sobald „Schreiben erlauben“ an ist.
+- **Passwörter:** Wenn du willst, speichert Snuffle Datenbank-Passwörter im Schlüsselbund des Systems, nie in der eigenen Einstellungsdatei.
+- **Ausblenden und umsortieren:** Bereiche und Einträge der Seitenleiste, Knöpfe der Werkzeugleiste, Punkte im Kontextmenü und mehr. Einträge der Seitenleiste lassen sich auch umbenennen.
+- **Dein eigenes Aussehen:** Eigene Farben für Hintergrund, Seitenleiste, Text und Ordner oder eine eigene Stildatei. Einstellungen lassen sich exportieren und teilen.
+- **KI-Agenten:** Claude Code und andere MCP-Programme können sehen, was du offen hast, dir Dateien zeigen und freigegebene Datenbanken lesen. Aus, bis du es einschaltest.
+
+## 0.5.0
+
+- **Neuer Name:** Flott heißt jetzt Snuffle und hat ein neues Icon.
+
+## 0.4.0
+
+- **Zweiter Stil:** „Flach“ hat eigene Farben und Linien-Icons, der Pfad steht oben und die Fensterknöpfe sind rechts. Du findest ihn unter „Darstellung“.
+- **Erst mal ein Ordner:** Snuffle startet jetzt ohne geteilte Ansicht. Das änderst du unter „Allgemein“ oder mit Strg+T.
+
+## 0.3.0
+
+- **Updates:** Snuffle kann einmal am Tag nach neuen Versionen suchen und sie einspielen. In den Einstellungen legst du fest: vorher fragen, automatisch oder aus.
+- **Was ist neu:** Nach einem Update zeigt Snuffle, was sich geändert hat.
+- **Englisch:** Die ganze App gibt es jetzt auf Englisch und Deutsch.
+- Tags werden mit englischen Namen gespeichert. Bereits gesetzte Tags funktionieren weiter.
+
+## 0.2.0
+
+- **Neues Design:** viel näher am Finder, mit Fensterknöpfen, Seitenleiste über die volle Höhe, aufklappbaren Ordnern und neuen Datei-Icons.
+- **Git-Leiste:** Branches, Fetch, Pull, Push, Merge, Konflikte, Commits und Verlauf.
+- **Einstellungen:** über 80 Optionen, und jedes Tastenkürzel lässt sich ändern.
+- Musikdateien zeigen Cover, Titel und Länge.
+
+## 0.1.0
+
+- Erste Version: Listen- und geteilte Ansicht, Vorschau, Suche, Tags, Archive, Git-Status, Server und PostgreSQL.

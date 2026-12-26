@@ -1,0 +1,31 @@
+# Pushing a tag such as v0.3.0 builds Snuffle and publishes it. The updater and website/install.sh look for exactly these file names.
+# Debian 12 is the oldest supported system: what is built there runs on everything newer.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: debian:12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git gh python3 g++ make pkg-config qmake6 qt6-base-dev libqt6svg6-dev libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev
+      - uses: actions/checkout@v7
+      - name: Check version
+        run: |
+          grep -q "version = \"${GITHUB_REF_NAME#v}\"" src/branding.h
+          grep -q "^## ${GITHUB_REF_NAME#v}$" CHANGELOG.md
+          python3 tests/check_i18n.py
+      - run: ./pack.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          test "$(QT_QPA_PLATFORM=offscreen dist/snuffle-linux-x86_64 --version)" = "snuffle ${GITHUB_REF_NAME#v}"
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Snuffle ${GITHUB_REF_NAME#v}" --notes-file notes.md

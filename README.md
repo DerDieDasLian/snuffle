@@ -1,0 +1,171 @@
+<div align="center">
+
+<img src="data/snuffle.svg" width="96" alt="Snuffle icon">
+
+# Snuffle
+
+**A fast, Finder-style file manager for Linux.**<br>
+Snuffle sniffs out your files, repos, servers and databases, all in one small native window.
+
+[Why Snuffle](#why-snuffle) · [Install](#install) · [Keyboard](#keyboard) · [Issues](#before-you-open-an-issue) · [Deutsch](README.de.md)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/dark.png"><img src="docs/img/light.png" width="880" alt="Snuffle with two folders side by side, an unfolded folder, Git status and coloured tags"></picture>
+
+</div>
+
+## Why Snuffle
+
+- **It opens right away.** About 55 ms to start, about 61 MB of memory, and a folder with 100,000 files loads in about 0.2 seconds. [How this was measured](#numbers).
+- **It looks like Finder, on Linux.** Unfolding folders, path bar, coloured tags, light and dark. One clean list view instead of five half-used ones.
+- **Or not like Finder at all.** “Flat” has its own colours, line icons and window buttons on the right. “Expressive” follows Material 3, with round shapes and colours made from your accent.
+- **Look inside with the space bar.** Pictures, videos, music, PDFs and text open in Quick Look. Press `E` to draw, highlight, crop, fill in forms or rearrange PDF pages. [Limits](#quick-look).
+- **Two folders, no mouse needed.** Split view is one key away (`Ctrl+T`), and every action has a key you can change.
+- **Git where your files are.** See changes in the list, switch branches, fetch, pull, push, merge and solve conflicts without leaving the folder.
+- **Servers feel like folders.** SFTP, FTP and Windows shares open in the same list.
+- **Databases included.** PostgreSQL, MySQL, MariaDB and SQLite files. Paste a connection link from Neon, Supabase or similar, browse tables, edit rows or run SQL. Connections are read-only until you allow writing.
+- **A file chooser for your other apps.** Make Snuffle the default, and apps that use the desktop portal open and save files through its small chooser window. [Details](#use-it-as-your-default).
+- **Careful with your data.** Half-copied files never appear under their real name, nothing is overwritten without asking, and replaced files go to the trash where there is one.
+- **Yours to adjust.** More than 100 settings plus every shortcut. Hide what you don't need, move and rename sidebar entries, pick your own colours, and share the result as a file.
+- **AI agents, if you want them.** Claude Code and other MCP programs can see what you have open and point you to a file. Off by default. [Details](#ai-agents).
+- **English and German.** More languages are easy to add, see [CONTRIBUTING.md](CONTRIBUTING.md#translating).
+- **No account, no tracking, no ads.** Snuffle only talks to the servers you connect to, and asks GitHub once a day for updates. You can turn that off.
+
+**Snuffle is probably not for you if** you want icon or gallery views, or plugins.
+
+<img src="docs/img/git.png" width="880" alt="Git panel with local and remote branches">
+
+<img src="docs/img/database.png" width="880" alt="A database table opened like a folder">
+
+<img src="docs/img/quicklook.png" width="880" alt="Quick Look in edit mode, with an arrow, a circle and a note drawn on a picture">
+
+<img src="docs/img/expressive.png" width="880" alt="The Expressive style with violet tones and round shapes">
+
+<img src="docs/img/flat.png" width="880" alt="The Flat style with green accents, line icons and the path at the top">
+
+## Install
+
+```sh
+curl -fsSL https://snuffle.whirlybyte.dev/install.sh | sh
+```
+
+This installs the packages Snuffle needs with your package manager, then Snuffle itself into `~/.local`. Only the packages need your password. Run it again to update, or with `| sh -s -- --uninstall` to remove Snuffle. [Read the script](website/install.sh) first if you like.
+
+It needs x86_64 and Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE Tumbleweed or a relative that is at least as new.
+
+### Build it yourself
+
+You need Qt 6.4 or newer and a C++20 compiler. On Arch and relatives:
+
+```sh
+sudo pacman -S --needed base-devel git qt6-base qt6-svg qt6-translations libarchive postgresql-libs sqlite libsecret glib2 gvfs
+git clone https://github.com/DerDieDasLian/snuffle && cd snuffle
+qmake6 && make -j$(nproc)
+make install      # installs to ~/.local, no root needed
+```
+
+On Debian and Ubuntu the packages are `g++ make pkg-config git qmake6 qt6-base-dev libqt6svg6-dev libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev`.
+
+Optional, for previews: `poppler` (PDF), `poppler-glib` (edit and search PDFs), `mpv` (play video and music), `ffmpegthumbnailer` (video), `ffmpeg` (music covers). For Windows shares: `gvfs-smb`. For MySQL and MariaDB: `mariadb-libs`.
+
+Start it with `snuffle`, or `./snuffle` without installing.
+
+### Updates
+
+Installed in your home folder, Snuffle updates itself from the GitHub releases: it checks the file against its checksum, makes sure it starts, and only then replaces the old one. If your package manager installed Snuffle, updates come from there. See the [changelog](CHANGELOG.md).
+
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| Type anything | Filter the current folder |
+| `→` / `←` | Unfold and fold folders |
+| `Enter`, `Backspace` | Open, go up |
+| `Tab` | Switch to the other half |
+| `Space` | Quick Look |
+| `E` | Edit in Quick Look |
+| `Ctrl+F` | Search in subfolders |
+| `Ctrl+G` | Git panel |
+| `F5` / `F6` | Copy / move to the other half |
+| `Ctrl+1` to `Ctrl+7` | Tags |
+| `Ctrl+,` | Settings |
+
+`F1` shows all of them.
+
+## Use it as your default
+
+Settings → Default app has three switches, all off at first:
+
+- **Open folders with Snuffle:** when another app opens a folder.
+- **“Show in folder” opens Snuffle:** for example after a download.
+- **File chooser for other apps:** apps that use `xdg-desktop-portal` show Snuffle's chooser. The portal has to restart once for this, which ends a running screen share, so Snuffle asks first.
+
+Switching one off brings back what was set before. Some apps only use the portal when told to, and apps with their own built-in dialog keep it.
+
+## AI agents
+
+Agents can already read your files through a terminal. What they can't know is what you are looking at. Snuffle fills that gap over [MCP](https://modelcontextprotocol.io):
+
+- see the open folders, the selection and your tags,
+- show you a file by selecting it in the window (agents can't open, change or delete files through Snuffle),
+- read databases you share by right-click, without ever seeing the password,
+- change databases where you allow that too. Snuffle shows you the exact command and, where it can, the number of rows, and waits for your yes. You can also let it ask only for risky changes, never ask, or block changes completely.
+
+Turn it on under Settings → AI agents, then connect Claude Code:
+
+```sh
+claude mcp add snuffle -- ~/.local/bin/snuffle --mcp
+```
+
+The same page can install a skill that teaches Claude Code when to use Snuffle and how to change data carefully.
+
+It only works while Snuffle is open, and the settings page lists what agents did last. Whatever an agent reads goes to the AI provider it uses, so only share databases where that is fine.
+
+## Good to know
+
+- Settings are stored in `~/.config/snuffle/snuffle.conf`. Snuffle never writes passwords there. Server logins are handled by gvfs. Database passwords are asked for each time or, if you tick the box, stored in your system keyring. `~/.pgpass` works too.
+- Editing rows needs a primary key, so Snuffle always knows exactly which row it changes.
+- Tags are saved on the file itself (`user.xdg.tags`), in the same place Dolphin uses.
+- There is no undo yet. Deleted files can be restored from the trash.
+
+## Before you open an issue
+
+Snuffle is a side project by one person. My main project is [Since Us](https://github.com/DerDieDasLian/sinceus), and that is where most of my time goes. **I can only read and answer some of the issues, and it may take a long time.** Please don't take silence personally.
+
+What helps most: a small pull request with a clear description. And because Snuffle is free software, you are always welcome to fork it. More in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Quick Look
+
+Saving replaces the file and moves the old version to the trash. If there is no trash, for example on some network drives, Snuffle changes nothing and you can save a copy instead.
+
+- Notes and highlights in PDFs are normal PDF annotations, so other programs can read them.
+- Pictures lose their camera details (EXIF) when you save them. Animated pictures can't be edited.
+- Moving, removing or adding PDF pages can turn round option buttons in forms into plain pictures. Fill in the form first.
+- Digital signatures in a PDF become invalid when you change it.
+
+## Numbers
+
+Measured with version 0.7.0 on a 16-thread desktop with Btrfs and warm caches, without a visible window (Qt's offscreen mode). Memory is resident memory after start in an empty folder. Your numbers will differ.
+
+| | |
+| --- | --- |
+| Start | 50 to 56 ms |
+| Memory | 61 MB, or 95 MB with 100,000 files open |
+| Load and sort 100,000 files | about 160 ms (version 0.1) |
+
+## License
+
+[GPL-3.0-or-later](LICENSE). The bundled font [Inter](https://rsms.me/inter/) is under the [SIL Open Font License](data/fonts/LICENSE.txt). The whirlybyte name, logo and mascot are not covered by the GPL, so please replace them in forks (`src/branding.h` and `data/brand`).
+
+<div align="center">
+
+<a href="https://whirlybyte.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="data/brand/whirlybyte-weiss.png"><img src="data/brand/whirlybyte-dunkel.png" width="240" alt="whirlybyte"></picture></a>
+
+Snuffle is part of whirlybyte, the home of my apps.
+
+</div>
+
+## How this app was made
+
+Snuffle is developed with the help of an AI coding assistant. I decide what gets built and try it out, and automated tests check the important parts.
+
+Still, I'm only one person doing this in my free time, so now and then a bug can slip through. If you find one, please [open an issue](https://github.com/DerDieDasLian/snuffle/issues/new/choose).
