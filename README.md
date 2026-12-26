@@ -7,6 +7,10 @@
 **A fast, Finder-style file manager for Linux.**<br>
 Snuffle sniffs out your files, repos, servers and databases, all in one small native window.
 
+[![Release](https://img.shields.io/github/v/release/DerDieDasLian/snuffle?label=Release&color=2f9e5b)](https://github.com/DerDieDasLian/snuffle/releases/latest)
+[![Tests](https://github.com/DerDieDasLian/snuffle/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DerDieDasLian/snuffle/actions/workflows/tests.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-2f9e5b)](LICENSE)
+
 [Why Snuffle](#why-snuffle) · [Install](#install) · [Keyboard](#keyboard) · [Issues](#before-you-open-an-issue) · [Deutsch](README.de.md)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/dark.png"><img src="docs/img/light.png" width="880" alt="Snuffle with two folders side by side, an unfolded folder, Git status and coloured tags"></picture>

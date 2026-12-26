@@ -1,0 +1,19 @@
+name: Idea
+description: Something you miss in Snuffle
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Snuffle is a side project. I can only read and answer some of the issues, and it may take a long time. A list view only and no plugins are choices, not gaps."
+  - type: textarea
+    id: problem
+    attributes: { label: "What do you want to do, and what gets in the way today?" }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: "How could Snuffle help?" }
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you build it?
+      options: [{ label: "I would like to send a pull request for this" }]

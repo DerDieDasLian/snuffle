@@ -1,0 +1,27 @@
+# Builds Snuffle and runs every test for each push and pull request, on the oldest supported system.
+name: Tests
+on:
+  push:
+    branches: [main, tests]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container: debian:12
+    timeout-minutes: 20
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 g++ make pkg-config qmake6 qt6-base-dev libqt6svg6-dev qt6-translations-l10n libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev libmariadb3 postgresql pgbouncer mariadb-server poppler-utils libpoppler-glib8 ffmpeg libmpv2 zip unzip fonts-dejavu-core dbus locales
+      - uses: actions/checkout@v7
+      - name: Build and test
+        run: |
+          useradd -m tester
+          chown -R tester .
+          su tester -c "dbus-run-session ./tests/run.sh"

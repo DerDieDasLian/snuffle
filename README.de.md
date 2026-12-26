@@ -6,6 +6,10 @@
 
 **Ein schneller Dateimanager für Linux im Stil des Finders.**
 
+[![Version](https://img.shields.io/github/v/release/DerDieDasLian/snuffle?label=Version&color=2f9e5b)](https://github.com/DerDieDasLian/snuffle/releases/latest)
+[![Tests](https://github.com/DerDieDasLian/snuffle/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/DerDieDasLian/snuffle/actions/workflows/tests.yml)
+[![Lizenz: GPL-3.0-or-later](https://img.shields.io/badge/Lizenz-GPL--3.0--or--later-2f9e5b)](LICENSE)
+
 [English](README.md)
 
 </div>

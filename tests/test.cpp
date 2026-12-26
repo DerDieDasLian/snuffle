@@ -782,7 +782,7 @@ private slots:
 int main(int argc, char **argv) {
     QTemporaryDir home;
     qputenv("HOME", home.path().toUtf8());
-    for (auto [k, s] : {std::pair{"XDG_DATA_HOME", "/.local/share"}, {"XDG_CONFIG_HOME", "/.config"}, {"XDG_CACHE_HOME", "/.cache"}}) qputenv(k, (home.path() + s).toUtf8());
+    for (auto [k, s] : {std::pair{"XDG_DATA_HOME", "/.local/share"}, {"XDG_CONFIG_HOME", "/.config"}, {"XDG_CACHE_HOME", "/.cache"}}) { qputenv(k, (home.path() + s).toUtf8()); QDir().mkpath(home.path() + s); }
     qputenv("GIT_CONFIG_GLOBAL", "/dev/null"); if (!qEnvironmentVariableIsSet("SNUFFLE_UI")) qputenv("QT_QPA_PLATFORM", "offscreen"); /* SNUFFLE_UI=1: echte Fenster */ qputenv("XDG_CURRENT_DESKTOP", "niri");
     QApplication app(argc, argv); Db::useKeyring = qEnvironmentVariableIsSet("SNUFFLE_KEYRING");
     app.setApplicationName("snuffle-test"); app.setOrganizationName("snuffle-test");

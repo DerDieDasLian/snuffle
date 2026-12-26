@@ -9,9 +9,9 @@ Thanks for wanting to help! Snuffle is a side project next to [Since Us](https:/
 ## Working on the code
 
     qmake6 && make -j$(nproc)
-    cd tests && qmake6 && make -j$(nproc) && ./test
+    ./tests/run.sh
 
-The tests use a temporary home folder and never touch your files. Some need a test server and are skipped otherwise: `SNUFFLE_PGSOCK` (folder of a PostgreSQL socket, port 54329), `SNUFFLE_URI` (an FTP or SFTP address), `SNUFFLE_MYSQL` (port of a MariaDB server on 127.0.0.1), `SNUFFLE_KEYRING` (`1` stores and `2` reads a test password, so use a separate keyring). `tests/portal.sh` checks the file chooser against the real `xdg-desktop-portal` in its own D-Bus session.
+The tests use a temporary home folder and never touch your files. GitHub runs them for every pull request. If PostgreSQL with PgBouncer and MariaDB are installed, `tests/run.sh` starts small servers of its own for the database tests. `./tests/run.sh sqlite settings` runs only those two. Tests without what they need are skipped. You can also run `tests/test` directly and point it to your own servers: `SNUFFLE_PGSOCK` (folder of a PostgreSQL socket, port 54329), `SNUFFLE_URI` (an FTP or SFTP address), `SNUFFLE_MYSQL` (port of a MariaDB server on 127.0.0.1), `SNUFFLE_KEYRING` (`1` stores and `2` reads a test password, so use a separate keyring). `tests/portal.sh` checks the file chooser against the real `xdg-desktop-portal` in its own D-Bus session.
 
 - Anything that can take time runs in the background. The window must never wait for a disk, a server or a database.
 - New settings are one line in `src/settings.cpp`. The settings window builds itself from that table.
