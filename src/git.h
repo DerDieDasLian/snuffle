@@ -15,5 +15,12 @@ QString findRoot(const QString &dir);
 GitInfo parse(const QByteArray &out, const QString &root, const QString &dir);
 void status(QObject *ctx, const QString &dir, std::function<void(GitInfo)> done);
 void run(QObject *ctx, const QString &root, const QStringList &args, std::function<void(bool, QString)> done);
+QString link(const QString &text);     // Adresse zum Klonen aus Eingabe oder Browser-Link, leer wenn es keine ist
+QString nameOf(const QString &link);   // Ordnername wie bei git clone
+QString clone(const QString &link, const QString &dest, std::function<bool(int)> tick); // im Hintergrund; tick(Prozent) liefert false zum Abbrechen; Fehlertext oder leer
+// GitHub ueber dessen eigenes Programm gh; Snuffle sieht das Token nie
+void ghReady(QObject *ctx, std::function<void(QString)> done); // leer, sonst was fehlt
+struct GhRepo { QString name, about; bool open = false; };
+QString ghCreate(const QString &root, const GhRepo &r, std::function<bool(int)> tick); // im Hintergrund: anlegen, verbinden, hochladen; Fehlertext oder leer
 QStringList scan(const QString &base, int depth); // lokale Repositories finden, laeuft im Hintergrund
 }

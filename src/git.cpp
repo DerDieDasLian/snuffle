@@ -8,6 +8,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
+#include <QStandardPaths>
 namespace Git {
 QString findRoot(const QString &dir) {
     if (isRemotePath(dir) || !dir.startsWith('/')) return {};
@@ -116,7 +117,67 @@ void run(QObject *ctx, const QString &root, const QStringList &args, std::functi
     p->setProcessChannelMode(QProcess::MergedChannels);
     p->setStandardInputFile(QProcess::nullDevice());
     QObject::connect(p, &QProcess::finished, ctx, [=](int code, QProcess::ExitStatus x) { done(code == 0 && x == QProcess::NormalExit, QString::fromUtf8(p->readAll()).trimmed()); p->deleteLater(); });
+    QObject::connect(p, &QProcess::errorOccurred, ctx, [=](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { done(false, L("Git is not installed.")); p->deleteLater(); } });
     p->start("git", QStringList{"--literal-pathspecs", "-C", root} + args);
+}
+QString link(const QString &text) {
+    QString t = text.trimmed();
+    static const QRegularExpression cmd("^git\\s+clone\\s+"), web("^https?://\\w\\S*/\\S+$"), url("^(ssh|git|file)://\\S+$"), scp("^\\w[\\w.-]*(@\\w[\\w.-]*)?:(?!//)\\S+$"), bare("^\\w[\\w-]*(\\.[\\w-]+)+/[^\\s/]+/\\S+$");
+    t.remove(cmd);
+    if (t.startsWith('/')) return QFileInfo(t).isDir() ? t : QString();
+    if (bare.match(t).hasMatch()) t.prepend("https://");
+    if (web.match(t).hasMatch()) { // Adresse einer Unterseite: nur das Repository selbst
+        t = t.section('#', 0, 0).section('?', 0, 0); if (int i = t.indexOf("/-/"); i > 0) t.truncate(i);
+        const QString host = t.section('/', 2, 2).section('@', -1);
+        if (host == "github.com" || host == "codeberg.org" || host == "bitbucket.org") { if (t.section('/', 4, 4).isEmpty()) return {}; t = t.section('/', 0, 4); }
+        while (t.endsWith('/')) t.chop(1);
+        return t;
+    }
+    return url.match(t).hasMatch() || scp.match(t).hasMatch() ? t : QString();
+}
+QString nameOf(const QString &l) {
+    QString t = l; while (t.endsWith('/')) t.chop(1);
+    if (t.endsWith("/.git")) t.chop(5); else if (t.endsWith(".git")) t.chop(4);
+    return t.section('/', -1).section(':', -1);
+}
+// Wartet auf ein langes Programm und meldet den Fortschritt
+static QString follow(QProcess &p, const QString &prog, const QStringList &args, std::function<bool(int)> tick, bool *stopped = nullptr) {
+    p.setStandardInputFile(QProcess::nullDevice()); p.setStandardOutputFile(QProcess::nullDevice());
+    p.start(prog, args);
+    if (!p.waitForStarted()) return prog == "git" ? L("Git is not installed.") : p.errorString();
+    QByteArray log; static const QRegularExpression pc("^(Receiving objects|Updating files|Checking out files|Writing objects): +(\\d+)%"), noise("^(remote: )?(Enumerating|Counting|Compressing|Receiving|Resolving|Updating|Checking|Writing|Delta|Total|Cloning into)\\b");
+    auto read = [&] { log += p.readAllStandardError(); log.replace('\r', '\n'); };
+    int now = -1;
+    while (p.state() != QProcess::NotRunning) {
+        p.waitForFinished(100); read();
+        const auto lines = log.split('\n'); for (int i = lines.size() - 1; i >= 0 && i > lines.size() - 6; --i) if (auto m = pc.match(QString::fromUtf8(lines[i])); m.hasMatch()) { now = m.captured(2).toInt(); break; }
+        if (!tick(now)) { if (stopped) *stopped = true; p.terminate(); if (!p.waitForFinished(5000)) { p.kill(); p.waitForFinished(1000); } return {}; } // git raeumt den halben Ordner selbst weg
+    }
+    read(); if (p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) return {};
+    QStringList why; for (auto &x : QString::fromUtf8(log).split('\n', Qt::SkipEmptyParts)) if (!noise.match(x).hasMatch()) why << x.trimmed();
+    return why.isEmpty() ? L("Git reported an error") : why.mid(qMax(0, int(why.size()) - 6)).join('\n');
+}
+QString clone(const QString &l, const QString &dest, std::function<bool(int)> tick) {
+    QProcess p; p.setProcessEnvironment(env()); return follow(p, "git", {"clone", "--progress", "--", l, dest}, tick);
+}
+void ghReady(QObject *ctx, std::function<void(QString)> done) {
+    const QString in = L("Sign in to GitHub once: open a terminal and run “gh auth login”.");
+    if (QStandardPaths::findExecutable("gh").isEmpty()) return done(L("This needs GitHub's own program “gh”. Install it (package “github-cli” or “gh”), then run “gh auth login” in a terminal."));
+    auto *p = new QProcess(ctx); p->setStandardOutputFile(QProcess::nullDevice()); p->setStandardErrorFile(QProcess::nullDevice()); // das Token wird verworfen, nur der Rueckgabewert zaehlt
+    QObject::connect(p, &QProcess::finished, ctx, [=](int code) { done(code ? in : QString()); p->deleteLater(); });
+    QObject::connect(p, &QProcess::errorOccurred, ctx, [=](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { done(in); p->deleteLater(); } });
+    p->start("gh", {"auth", "token", "--hostname", "github.com"});
+}
+QString ghCreate(const QString &root, const GhRepo &r, std::function<bool(int)> tick) {
+    bool stop = false; { auto e = env(); e.insert("GH_PROMPT_DISABLED", "1"); e.insert("GH_HOST", "github.com"); e.insert("NO_COLOR", "1");
+        QStringList a{"repo", "create", r.name, r.open ? "--public" : "--private", "--source", root, "--remote", "origin"}; if (!r.about.isEmpty()) a << "--description=" + r.about;
+        QProcess p; p.setProcessEnvironment(e); if (QString x = follow(p, "gh", a, tick, &stop); !x.isEmpty() || stop) return x; }
+    // Ueber https fragt git sonst nach einem Passwort, das GitHub gar nicht mehr annimmt
+    const QString url = QString::fromUtf8(read(root, {"remote", "get-url", "origin"})).trimmed(); bool set = false;
+    if (url.startsWith("https://github.com/")) { if (read(root, {"config", "--get-urlmatch", "credential.helper", "https://github.com"}, &set).trimmed().isEmpty()) read(root, {"config", "credential.https://github.com.helper", "!gh auth git-credential"}); }
+    bool commits = false; read(root, {"rev-parse", "--verify", "-q", "HEAD"}, &commits); if (!commits) return {};
+    QProcess p; p.setProcessEnvironment(env()); const QString x = follow(p, "git", {"-C", root, "push", "--progress", "-u", "origin", "HEAD"}, tick);
+    return x.isEmpty() ? x : L("The repository is on GitHub now, but uploading the commits failed. Try again with Push.") + "\n" + x;
 }
 QStringList scan(const QString &dir, int depth) {
     QStringList r;

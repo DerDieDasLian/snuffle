@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- **Repositories hinzufügen:** „Hinzufügen …“ unter Git-Repositories (oder `Strg+Umschalt+G`) klont von einem Link, legt ein neues Repository an oder nimmt einen vorhandenen Ordner auf. Auch aus dem Browser kopierte Links gehen, und beim Klonen siehst du den Fortschritt und kannst abbrechen.
+- **Direkt zu GitHub:** „Auf GitHub hochladen …“ in der Git-Leiste legt das Repository dort an und lädt deine Commits hoch, privat, wenn du nichts anderes wählst. Neue Repositories können gleich mit dorthin. Dafür nutzt Snuffle `gh`, das Programm von GitHub, und speichert deine Anmeldung nie selbst.
+- **Deine eigene Liste:** Hinzugefügte Repositories bleiben in der Seitenleiste, auch wenn die automatische Suche dort nicht nachsieht.
+
 ## 0.7.3
 
 - **Papierkorb auf frischen Systemen:** Löschen und Ersetzen nutzt den Papierkorb auch dann, wenn noch keine App seinen Ordner angelegt hat.

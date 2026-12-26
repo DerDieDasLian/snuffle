@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- **Add repositories:** “Add …” under Git repositories (or `Ctrl+Shift+G`) clones from a link, creates a new repository, or adds a folder you already have. Links copied from the browser work too, and cloning shows its progress and can be cancelled.
+- **Straight to GitHub:** “Publish to GitHub …” in the Git panel creates the repository there and uploads your commits, private unless you choose otherwise. New repositories can go there right away. This uses GitHub’s own program `gh`, so Snuffle never stores your sign-in.
+- **Your own list:** added repositories stay in the sidebar, even where the automatic search does not look.
+
 ## 0.7.3
 
 - **Trash on fresh systems:** deleting and replacing files uses the trash even if no app has created its folder yet.

@@ -11,6 +11,7 @@ struct Job {
     QString title;
     std::atomic<bool> cancel{false};
     std::atomic<qint64> done{0}, total{0};
+    std::atomic<int> percent{-1}; // statt done/total, wenn nur ein Anteil bekannt ist
     QStringList errors; // nur im Arbeits-Thread beschrieben, danach in der GUI gelesen
     int remembered = -1;
     bool sync = false;

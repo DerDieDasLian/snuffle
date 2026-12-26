@@ -22,11 +22,12 @@ public:
     std::function<void(const QString &title, const QString &text)> fail;
 signals:
     void repoChanged();
+    void publishWanted();
 private:
     void finish(const QString &msg);
     void run(const QString &label, const QStringList &args, std::function<void(bool, QString)> then = {});
     void tick(const QList<int> &rows, bool on); void show(); void branchMenu(QPoint p); const Branch *selected() const; void updateButtons();
     RepoState m_s; QString m_root; bool m_busy = false, m_loading = false, m_again = false, m_filling = false; int m_seq = 0; bool m_staging = false; QList<std::pair<QStringList, bool>> m_todo;
-    QLabel *m_name, *m_sub, *m_status, *m_bannerText; QWidget *m_banner, *m_body, *m_remote; QPushButton *m_fetch, *m_pull, *m_push, *m_switch, *m_merge, *m_new, *m_commit, *m_continue; QCheckBox *m_all; int m_conflicts = 0;
+    QLabel *m_name, *m_sub, *m_status, *m_bannerText; QWidget *m_banner, *m_body, *m_remote; QPushButton *m_fetch, *m_pull, *m_push, *m_publish, *m_switch, *m_merge, *m_new, *m_commit, *m_continue; QCheckBox *m_all; int m_conflicts = 0;
     QTabBar *m_tabs; QStackedWidget *m_stack; QListWidget *m_branches, *m_files, *m_log; QPlainTextEdit *m_msg; QLineEdit *m_filter; QTimer m_auto;
 };

@@ -21,7 +21,7 @@
 - **Oder ganz anders.** „Flach“ hat eigene Farben, Linien-Icons und die Fensterknöpfe rechts. „Expressive“ folgt Material 3, mit runden Formen und Farben aus deinem Akzent.
 - **Reinschauen mit der Leertaste.** Bilder, Videos, Musik, PDFs und Text öffnen sich in der Schnellvorschau. Mit `E` kannst du zeichnen, markieren, zuschneiden, Formulare ausfüllen oder PDF-Seiten umsortieren. [Grenzen](README.md#quick-look).
 - **Zwei Ordner nebeneinander, ganz ohne Maus.** Jede Aktion hat ein Kürzel, das du ändern kannst.
-- **Git direkt bei den Dateien.** Branches wechseln, Fetch, Pull, Push, Merge und Konflikte lösen.
+- **Git direkt bei den Dateien.** Repositories klonen, anlegen und auf GitHub hochladen, Branches wechseln, Fetch, Pull, Push, Merge und Konflikte lösen.
 - **Server fühlen sich wie Ordner an.** SFTP, FTP und Windows-Freigaben.
 - **Datenbanken inklusive.** PostgreSQL, MySQL, MariaDB und SQLite-Dateien. Verbindungs-Link von Neon, Supabase und Co. einfügen, Tabellen ansehen, Zeilen bearbeiten oder SQL ausführen. Schreibgeschützt, bis du Schreiben erlaubst.
 - **Dateiauswahl für deine anderen Apps.** Mach Snuffle unter „Standard-App“ zum Standard, dann öffnen und speichern Apps mit Desktop-Portal über sein kleines Auswahlfenster.

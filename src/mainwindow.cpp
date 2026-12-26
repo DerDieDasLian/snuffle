@@ -115,6 +115,7 @@ MainWindow::MainWindow(const QString &start) {
     connect(Settings::self(), &Settings::changed, this, &MainWindow::applyPrefs);
     // Per Name statt Typ: das fertige Paket wird mit Qt 6.4 gebaut, das Signal gibt es erst ab 6.5
     if (auto *h = qApp->styleHints(); h->metaObject()->indexOfSignal("colorSchemeChanged(Qt::ColorScheme)") >= 0) connect(h, SIGNAL(colorSchemeChanged(Qt::ColorScheme)), this, SLOT(schemeChanged()));
+    connect(m_git, &GitPanel::publishWanted, this, &MainWindow::publishRepo);
     connect(m_git, &GitPanel::repoChanged, this, [this] { for (auto *p : {m_a, m_b}) if (!p->isHidden()) p->reload(); });
 
     auto *ops = Ops::self();
@@ -126,7 +127,7 @@ MainWindow::MainWindow(const QString &start) {
         auto &j = a.first();
         qint64 t = j->total, d = j->done;
         m_jobText->setText((j->cancel ? L("Cancelling: %1").arg(j->title) : j->title) + (t ? "   " + L("%1 of %2").arg(humanSize(d), humanSize(t)) : "") + (a.size() > 1 ? "   " + L("(+%1 more)").arg(a.size() - 1) : ""));
-        m_prog->setRange(0, t ? 1000 : 0); if (t) m_prog->setValue(qMin<qint64>(1000, d * 1000 / t));
+        const int pc = j->percent; m_prog->setRange(0, t || pc >= 0 ? 1000 : 0); if (pc >= 0) m_prog->setValue(pc * 10); else if (t) m_prog->setValue(qMin<qint64>(1000, d * 1000 / t));
         m_jobs->show();
     });
     connect(ops, &Ops::started, this, [this] { if (!m_jobTimer.isActive()) m_jobTimer.start(); });
@@ -189,7 +190,10 @@ MainWindow::MainWindow(const QString &start) {
 void MainWindow::scanRepos() {
     if (!cfgB("sideGit")) return;
     QString r = cfgS("gitScanRoot");
-    QtConcurrent::run([r = r.isEmpty() ? QDir::homePath() : r, d = cfgI("gitScanDepth")] { return Git::scan(r, d); }).then(this, [this](QStringList l) { l = l.mid(0, cfgI("gitScanMax")); if (l != m_repos) { m_repos = l; rebuildSidebar(); } });
+    // Selbst hinzugefuegte stehen immer in der Liste, auch wenn die Suche sie nicht findet
+    QtConcurrent::run([r = r.isEmpty() ? QDir::homePath() : r, d = cfgI("gitScanDepth"), max = cfgI("gitScanMax"), own = list("repos")] {
+        QStringList l = Git::scan(r, d).mid(0, max), mine; for (auto &p : own) if (!l.contains(p) && QFileInfo::exists(p + "/.git")) mine << p; return std::pair{l + mine, mine};
+    }).then(this, [this](std::pair<QStringList, QStringList> l) { m_ownRepos = l.second; if (l.first != m_repos) { m_repos = l.first; rebuildSidebar(); } });
 }
 void MainWindow::showUpdate() {
     auto *u = Updater::self(); auto s = u->state();
@@ -339,9 +343,11 @@ void MainWindow::buildActions() {
     add("server", L("Connect to server …"), {K("Ctrl+K")}, [this] { addServer(); });
     add("db", L("Add database …"), {K("Ctrl+Shift+K")}, [this] { addDb(); });
     auto git = [this](auto fn) { return [this, fn] { showPanel(1); if (!m_git->state().ok) { QTimer::singleShot(400, this, [this, fn] { if (m_git->state().ok) fn(m_git); }); return; } fn(m_git); }; };
+    add("addrepo", L("Add repository …"), {K("Ctrl+Shift+G")}, [this] { addRepo(); });
     add("gitfetch", "Git: Fetch", {}, git([](GitPanel *g) { if (!g->state().remotes.isEmpty()) g->fetch(); }));
     add("gitpull", "Git: Pull", {K("Ctrl+Shift+L")}, git([](GitPanel *g) { if (!g->state().upstream.isEmpty()) g->pull(); }));
     add("gitpush", "Git: Push", {K("Ctrl+Shift+U")}, git([](GitPanel *g) { if (!g->state().remotes.isEmpty()) g->push(); }));
+    add("gitpublish", L("Git: Publish to GitHub …"), {}, git([this](GitPanel *g) { if (g->state().ok && g->state().remotes.isEmpty()) publishRepo(); }));
     add("settings", L("Settings"), {K("Ctrl+,")}, [this] { showSettings(); }, "gear");
     add("help", L("Shortcuts"), {K("F1")}, [this] { help(); }, "help");
     add("quit", L("Quit"), {K("Ctrl+Q"), K("Ctrl+W")}, [this] { close(); });
@@ -455,7 +461,7 @@ void MainWindow::rebuildSidebar() {
         else if (k == "sideDrives") { item(L("Computer"), "/", "drive"); for (auto &d : Remote::self()->devices()) if (!isRemotePath(d.path)) item(d.name, d.mounted ? d.path : "dev:" + QString::number(d.id), "drive"); }
         else if (k == "sideServers") { for (auto &u : list("servers")) { QUrl q(u); item((q.userName().isEmpty() ? "" : q.userName() + "@") + q.host(), "uri:" + u, "server"); } item(L("Connect …"), "add:server", "plus"); }
         else if (k == "sideDbs") { for (auto &c : Db::load()) item(c.name, "db:" + c.name, "db"); item(L("Add …"), "add:db", "plus"); }
-        else if (k == "sideGit") { for (auto &r : m_repos) item(r.section('/', -1), r, "git"); }
+        else if (k == "sideGit") { for (auto &r : m_repos) item(r.section('/', -1), r, "git"); item(L("Add …"), "add:repo", "plus"); }
         else if (k == "sideTags") for (auto &d : Tags::defs) item(L(d.name), "tag:" + QString::fromUtf8(d.name), {});
     };
     for (auto &k : sections()) {
@@ -470,6 +476,7 @@ void MainWindow::sideOpen(QListWidgetItem *i) {
     QString l = i->data(Loc).toString();
     if (l == "add:server") addServer();
     else if (l == "add:db") addDb();
+    else if (l == "add:repo") addRepo();
     else if (l.startsWith("uri:")) openLocation(l.mid(4));
     else if (l.startsWith("dev:")) Remote::self()->mountDevice(l.mid(4).toInt(), [this](QString p, QString e) { if (e.isEmpty() && !p.isEmpty()) m_active->go(p); else error(L("Could not open the drive"), e); });
     else if (!l.isEmpty()) { m_active->go(l); if (i->data(IconRole).toString() == "git" && cfgB("gitAuto")) showPanel(1); }
@@ -512,6 +519,7 @@ void MainWindow::sideMenu(QPoint p) {
     });
     else if (l.startsWith('/')) {
         m.addAction(L("Open on the other side"), [this, l] { setSplit(true); other()->go(l); });
+        if (i->data(IconRole).toString() == "git" && m_ownRepos.contains(l)) m.addAction(L("Remove from list"), [this, l] { auto s = list("repos"); s.removeAll(l); saveList("repos", s); m_ownRepos.removeAll(l); m_repos.removeAll(l); rebuildSidebar(); scanRepos(); });
         if (favorites().contains(l)) m.addAction(L("Remove from favorites"), [this, l] { auto f = favorites(); f.removeAll(l); saveList("favorites", f); rebuildSidebar(); });
         for (auto &d : Remote::self()->devices()) if (d.path == l) m.addAction(L("Eject"), [this, l] { Remote::self()->unmount(l, [this](QString e) { if (!e.isEmpty()) error(L("Could not eject"), e); }); });
     }
@@ -678,6 +686,107 @@ void MainWindow::addServer() {
     QString p = path->text().trimmed(); if (!p.isEmpty()) u.setPath(p.startsWith('/') ? p : '/' + p);
     if (!u.isValid() || u.host().isEmpty()) { error(L("Invalid address"), host->text()); return; }
     openLocation(u.toString(QUrl::FullyEncoded));
+}
+// In die Liste aufnehmen und auf Wunsch gleich oeffnen
+void MainWindow::takeRepo(const QString &root, bool open) {
+    auto l = list("repos"); if (!l.contains(root)) saveList("repos", l << root);
+    if (auto h = list("sideHidden"); h.removeAll(root)) saveList("sideHidden", h);
+    if (!m_repos.contains(root)) m_repos << root;
+    rebuildSidebar(); scanRepos();
+    if (open) { m_active->go(root); if (cfgB("gitAuto")) showPanel(1); m_active->focusView(); }
+}
+static bool ghName(const QString &n) { static const QRegularExpression re("^([A-Za-z0-9][A-Za-z0-9-]*/)?[A-Za-z0-9._-]{1,100}$"); return re.match(n).hasMatch() && !n.endsWith("/.") && n != "." && n != ".."; }
+static QString ghNameFrom(QString n) { static const QRegularExpression no("[^A-Za-z0-9._-]+"); return n.replace(no, "-"); }
+static Dropdown *whoSees() { auto *w = new Dropdown; w->setObjectName("who"); w->addItem(L("Private"), false); w->addItem(L("Public"), true); return w; }
+void MainWindow::publish(const QString &root, const Git::GhRepo &r) {
+    auto j = Ops::self()->start(L("Publishing “%1” on GitHub").arg(r.name), [root, r](Job &j) { const QString e = Git::ghCreate(root, r, [&j](int p) { j.percent = p; return !j.cancel; }); if (!e.isEmpty()) j.fail(r.name, e); });
+    auto *once = new QObject(this); connect(Ops::self(), &Ops::finished, once, [=, this](JobPtr x) { if (x == j) { once->deleteLater(); m_git->refresh(); } });
+}
+void MainWindow::publishRepo() {
+    const RepoState s = m_git->state(); if (!s.ok) return;
+    QDialog d(this); d.setObjectName("publish"); d.setWindowTitle(L("Publish to GitHub")); d.setMinimumWidth(500);
+    auto *f = new QFormLayout(&d); f->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *name = new QLineEdit(ghNameFrom(s.root.section('/', -1))), *about = new QLineEdit; name->setObjectName("name"); about->setObjectName("about"); about->setPlaceholderText(L("optional")); auto *who = whoSees();
+    auto *info = new QLabel; info->setObjectName("dim"); info->setWordWrap(true); info->setTextFormat(Qt::PlainText); info->setMinimumHeight(QFontMetrics(font()).height() * 3); info->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    f->addRow(L("Name"), name); f->addRow(L("Description"), about); f->addRow(L("Visible to"), who); f->addRow(info);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Cancel); auto *ok = bb->addButton(L("Publish"), QDialogButtonBox::AcceptRole); f->addRow(bb);
+    connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept); connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    bool ready = false; QString why;
+    auto check = [&] {
+        QStringList say; const bool good = ghName(name->text().trimmed());
+        if (!why.isEmpty()) say << why; else if (!good) say << L("Use only letters, digits, dots, hyphens and underscores for the name.");
+        else { say << (who->currentData().toBool() ? L("Everyone can see it, including all earlier commits.") : L("Only you and people you invite can see it."));
+            if (s.log.isEmpty()) say << L("There are no commits yet, so it starts out empty."); else if (!s.files.isEmpty()) say << L("Changes without a commit stay on this computer."); }
+        info->setText(say.join(' ')); ok->setEnabled(ready && good);
+    };
+    connect(name, &QLineEdit::textChanged, &d, check); connect(who, &QComboBox::currentIndexChanged, &d, check); check();
+    Git::ghReady(&d, [&](QString e) { why = e; ready = e.isEmpty(); check(); });
+    name->setFocus(); name->selectAll();
+    if (d.exec() == QDialog::Accepted) publish(s.root, {name->text().trimmed(), about->text().trimmed(), who->currentData().toBool()});
+}
+void MainWindow::initRepo(const QString &dir, const QString &link, const Git::GhRepo *hub) {
+    if (!QDir().mkpath(dir)) { error(L("Could not create the folder"), dir); return; }
+    QStringList a{"init", "-q"}; bool set = false; Git::read(dir, {"config", "--get", "init.defaultBranch"}, &set); if (!set) a << "--initial-branch=main";
+    const bool up = hub; const Git::GhRepo h = hub ? *hub : Git::GhRepo{};
+    Git::run(this, dir, a, [this, dir, link, up, h](bool ok, QString o) {
+        if (!ok) { error(L("Git reported an error"), o); return; }
+        if (link.isEmpty()) { takeRepo(dir, true); if (up) publish(dir, h); return; }
+        Git::run(this, dir, {"remote", "add", "--", "origin", link}, [this, dir](bool ok, QString o) { if (!ok) error(L("Git reported an error"), o); takeRepo(dir, true); });
+    });
+}
+void MainWindow::addRepo() {
+    QDialog d(this); d.setObjectName("addRepo"); d.setWindowTitle(L("Add repository")); d.setMinimumWidth(500);
+    auto *f = new QFormLayout(&d); f->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *kind = new Dropdown; kind->addItem(L("Clone from a link"), "clone"); kind->addItem(L("Create a new one"), "new"); kind->addItem(L("Folder on this computer"), "have");
+    auto *link = new QLineEdit, *dir = new QLineEdit, *name = new QLineEdit; link->setObjectName("link"); dir->setObjectName("dir"); name->setObjectName("name"); link->setClearButtonEnabled(true);
+    auto *fw = new QWidget; auto *fl = new QHBoxLayout(fw); fl->setContentsMargins(0, 0, 0, 0); auto *pick = new QPushButton(L("Choose …")); pick->setAutoDefault(false); fl->addWidget(dir, 1); fl->addWidget(pick);
+    auto *info = new QLabel; info->setObjectName("dim"); info->setWordWrap(true); info->setTextFormat(Qt::PlainText); info->setMinimumHeight(QFontMetrics(font()).height() * 2); info->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    auto *hub = new QCheckBox(L("Also create it on GitHub")); hub->setObjectName("hub"); auto *who = whoSees(); QString why; bool ready = false;
+    auto *linkText = new QLabel, *dirText = new QLabel; f->addRow(L("Kind"), kind); f->addRow(linkText, link); f->addRow(dirText, fw); f->addRow(L("Name"), name); f->addRow({}, hub); f->addRow(L("Visible to"), who); f->addRow(info);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Cancel); auto *ok = bb->addButton(L("Clone"), QDialogButtonBox::AcceptRole); f->addRow(bb);
+    connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept); connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    const QString here = m_active->dir(), local = here.isEmpty() || isRemotePath(here) ? QDir::homePath() : here; QString base = QSettings().value("repoDir").toString();
+    if (!QFileInfo(base).isDir()) base = m_repos.isEmpty() ? QDir::homePath() : m_repos.first().section('/', 0, -2);
+    auto path = [](QString p) { p = p.trimmed(); if (p == "~" || p.startsWith("~/")) p = QDir::homePath() + p.mid(1); return p.startsWith('/') ? QDir::cleanPath(p) : QString(); };
+    auto mode = [&] { return kind->currentData().toString(); }; auto target = [&] { return path(dir->text() + '/' + name->text().trimmed()); };
+    auto check = [&] {
+        const QString m = mode(), l = Git::link(link->text()), n = name->text().trimmed(), to = target(); QString say; bool good = false; const bool gh = m == "new" && hub->isChecked();
+        const bool badName = n.isEmpty() || n.contains('/') || n == "." || n == "..", there = !badName && QFileInfo::exists(to), full = there && !QDir(to).isEmpty(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+        if (m == "have") { const QString p = path(dir->text()); good = !p.isEmpty() && QFileInfo(p).isDir(); if (!good) say = L("This folder does not exist."); else if (Git::findRoot(p).isEmpty()) say = L("This folder is not a repository yet. Snuffle makes it one, your files stay as they are."); else say = L("Only adds it to the sidebar."); }
+        else if (path(dir->text()).isEmpty()) say = L("Choose the folder to save it in.");
+        else if (m == "clone" && l.isEmpty()) say = link->text().trimmed().isEmpty() ? L("Paste the link from GitHub, GitLab, Codeberg or your own server.") : L("This does not look like a link to a repository.");
+        else if (gh && !why.isEmpty()) say = why;
+        else if (gh && !n.isEmpty() && (!ghName(n) || n.contains('/'))) say = L("Use only letters, digits, dots, hyphens and underscores for the name.");
+        else if (gh && QFileInfo::exists(to + "/.git")) say = L("This is a repository already. Add it as a folder, then publish it in the Git panel.");
+        else if (m == "new" && !gh && !link->text().trimmed().isEmpty() && l.isEmpty()) say = L("This does not look like a link to a repository.");
+        else if (badName) say = L("Give it a name.");
+        else if (there && !QFileInfo(to).isDir()) say = L("A file with this name already exists there.");
+        else if (m == "clone" && full) say = L("“%1” already exists there and is not empty. Choose another name.").arg(n);
+        else { good = true; say = m == "new" && full ? L("This folder already exists. Snuffle makes it a repository, your files stay as they are.") : L("Goes into %1").arg(to); }
+        if (good && gh && who->currentData().toBool()) say += "\n" + L("Everyone can see it.");
+        info->setText(say); ok->setEnabled(good && (!gh || ready));
+    };
+    QString last; auto sync = [&] {
+        const QString m = mode(); if (!last.isEmpty() && last != "have") base = dir->text(); last = m; f->setRowVisible(link, m == "clone" || (m == "new" && !hub->isChecked())); f->setRowVisible(name, m != "have"); f->setRowVisible(hub, m == "new"); f->setRowVisible(who, m == "new" && hub->isChecked()); linkText->setText(m == "new" ? L("Link (optional)") : L("Link")); link->setPlaceholderText(m == "new" ? L("empty repository to push to") : "https://github.com/…");
+        dirText->setText(m == "have" ? L("Folder") : L("Save in")); ok->setText(m == "clone" ? L("Clone") : m == "new" ? L("Create") : L("Add")); dir->setText(m == "have" ? local : base); check(); d.adjustSize(); (m == "clone" ? link : m == "new" ? name : dir)->setFocus();
+    };
+    connect(hub, &QCheckBox::toggled, &d, sync); connect(who, &QComboBox::currentIndexChanged, &d, check); Git::ghReady(&d, [&](QString e) { why = e; ready = e.isEmpty(); check(); });
+    connect(kind, &QComboBox::currentIndexChanged, &d, sync); connect(dir, &QLineEdit::textChanged, &d, check); connect(name, &QLineEdit::textChanged, &d, check);
+    connect(link, &QLineEdit::textChanged, &d, [&](const QString &t) { if (!name->isModified() || name->text().isEmpty()) name->setText(Git::nameOf(Git::link(t))); check(); });
+    connect(pick, &QPushButton::clicked, &d, [&] { const QString p = Chooser::folder(&d, mode() == "have" ? L("Choose repository") : L("Save in"), path(dir->text())); if (!p.isEmpty()) dir->setText(p); });
+    // Ein eben kopierter Link steht gleich im Feld
+    if (const QString c = QApplication::clipboard()->text().trimmed(); c.size() < 300 && (c.endsWith(".git") || c.startsWith("https://github.com/") || c.startsWith("https://codeberg.org/")) && !Git::link(c).isEmpty()) link->setText(c);
+    sync(); link->selectAll();
+    if (d.exec() != QDialog::Accepted) return;
+    const QString m = mode(), l = Git::link(link->text());
+    if (m == "have") { const QString p = path(dir->text()), root = Git::findRoot(p); if (root.isEmpty()) initRepo(p, {}); else takeRepo(root, true); return; }
+    const QString to = target(); QSettings().setValue("repoDir", path(dir->text()));
+    if (m == "new") { if (QFileInfo::exists(to + "/.git")) takeRepo(to, true); else if (hub->isChecked()) { const Git::GhRepo r{name->text().trimmed(), {}, who->currentData().toBool()}; initRepo(to, {}, &r); } else initRepo(to, l); return; }
+    if (!QDir().mkpath(path(dir->text()))) { error(L("Could not create the folder"), path(dir->text())); return; }
+    const QPointer<Pane> pane = m_active; const QString was = pane->loc();
+    auto j = Ops::self()->start(L("Cloning “%1”").arg(name->text().trimmed()), [l, to](Job &j) { const QString e = Git::clone(l, to, [&j](int p) { j.percent = p; return !j.cancel; }); if (!e.isEmpty()) j.fail(to.section('/', -1), e); });
+    auto *once = new QObject(this);
+    connect(Ops::self(), &Ops::finished, once, [=, this](JobPtr x) { if (x != j) return; once->deleteLater(); if (x->errors.isEmpty() && !x->cancel) takeRepo(to, pane && pane == m_active && pane->loc() == was); }); // wer inzwischen woanders ist, bleibt dort
 }
 void MainWindow::addDb() { addDb(DbConfig{}); }
 void MainWindow::addDb(const DbConfig &old) {

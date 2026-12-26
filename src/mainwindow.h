@@ -1,5 +1,6 @@
 #pragma once
 #include "fileops.h"
+#include "git.h"
 #include <QMainWindow>
 #include <QPointer>
 #include <QTimer>
@@ -35,12 +36,12 @@ private:
     QWidget *buildToolbar(); void buildActions(); void rebuildSidebar(); void activate(Pane *p); void hook(Pane *p);
     void refreshUi(); void applyPrefs(const QString &key); void refreshIcons(); void refreshActive(); void scanRepos(); void showUpdate(); void restart(); void updatePreview(); void openFile(const QString &path); void showMenu(QPoint g); void sideMenu(QPoint p);
     void sideOpen(QListWidgetItem *i); void copyToClipboard(bool cut); void paste(); void newFolder(); void rename();
-    void toggleTag(const QString &t); void toOther(bool move); void addServer(); void addDb(const struct DbConfig &old);
+    void toggleTag(const QString &t); void toOther(bool move); void addServer(); void addRepo(); void takeRepo(const QString &root, bool open); void initRepo(const QString &dir, const QString &link, const Git::GhRepo *hub = nullptr); void publishRepo(); void publish(const QString &root, const Git::GhRepo &r); void addDb(const struct DbConfig &old);
     void addDb(); void help();
     void fitPanel(); void removeForever(); void terminal(); void error(const QString &title, const QString &text); void trash();
     void saveList(const char *key, const QStringList &l) const;
     QAction *add(const QString &id, const QString &text, const QList<QKeySequence> &keys, std::function<void()> fn, const QString &icon = {});
     Pane *m_a, *m_b, *m_active = nullptr; Preview *m_preview; QListWidget *m_side; QSplitter *m_split, *m_outer;
     QLabel *m_title, *m_jobText; QLineEdit *m_search; QWidget *m_jobs, *m_bar; QProgressBar *m_prog;
-    QMap<QString, QAction *> m_act; QStringList m_order, m_repos; QMap<QString, QString> m_icons; QMap<QString, QToolButton *> m_tb; GitPanel *m_git; QStackedWidget *m_panel; QList<QWidget *> m_pills; QAction *m_lens = nullptr; QToolButton *m_nav[2], *m_agentBtn; QTimer m_agentTimer; QWidget *m_sideWrap, *m_lightsA, *m_lightsB, *m_lightsR; QToolButton *m_jobStop; QPointer<class SettingsDialog> m_settings; int m_want = -1; bool m_frameless, m_hideUpdate = false; QWidget *m_upd; QLabel *m_updText; QPushButton *m_updBtn; QTimer m_prevTimer, m_searchTimer, m_trim, m_jobTimer;
+    QMap<QString, QAction *> m_act; QStringList m_order, m_repos, m_ownRepos; QMap<QString, QString> m_icons; QMap<QString, QToolButton *> m_tb; GitPanel *m_git; QStackedWidget *m_panel; QList<QWidget *> m_pills; QAction *m_lens = nullptr; QToolButton *m_nav[2], *m_agentBtn; QTimer m_agentTimer; QWidget *m_sideWrap, *m_lightsA, *m_lightsB, *m_lightsR; QToolButton *m_jobStop; QPointer<class SettingsDialog> m_settings; int m_want = -1; bool m_frameless, m_hideUpdate = false; QWidget *m_upd; QLabel *m_updText; QPushButton *m_updBtn; QTimer m_prevTimer, m_searchTimer, m_trim, m_jobTimer;
 };

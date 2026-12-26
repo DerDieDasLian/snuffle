@@ -60,6 +60,7 @@ GitPanel::GitPanel(QWidget *p) : QWidget(p) {
     m_status = new QLabel; m_status->setObjectName("dim"); m_status->setTextFormat(Qt::PlainText); m_status->setWordWrap(true);
     auto btn = [](const QString &t, const QString &tip = {}) { auto *b = new QPushButton(t); b->setToolTip(tip); b->setAutoDefault(false); return b; };
     m_fetch = btn("Fetch", L("Check the server without changing anything")); m_pull = btn("Pull", L("Get new commits from the server and apply them")); m_push = btn("Push", L("Upload your commits"));
+    m_publish = btn(L("Publish to GitHub …"), L("Creates the repository on GitHub and uploads your commits"));
     m_switch = btn(L("Switch")); m_merge = btn(L("Merge")); m_new = btn(L("New …")); m_commit = btn("Commit");
     m_all = new QCheckBox(L("All files")); auto *all = new QWidget; { auto *h = new QHBoxLayout(all); h->setContentsMargins(9, 2, 0, 0); h->addWidget(m_all); }
     m_banner = new QWidget; m_banner->setObjectName("banner"); m_banner->setAttribute(Qt::WA_StyledBackground);
@@ -75,7 +76,7 @@ GitPanel::GitPanel(QWidget *p) : QWidget(p) {
     auto page = [&](std::initializer_list<QWidget *> top, std::initializer_list<QWidget *> row) { auto *w = new QWidget; auto *l = new QVBoxLayout(w); l->setContentsMargins(0, 0, 0, 0); for (auto *x : top) l->addWidget(x); if (row.size()) { auto *h = new QHBoxLayout; for (auto *x : row) h->addWidget(x); l->addLayout(h); } m_stack->addWidget(w); };
     page({m_filter, m_branches}, {m_switch, m_merge, m_new}); page({all, m_files, m_msg}, {m_commit}); page({m_log}, {});
     m_body = new QWidget; auto *b = new QVBoxLayout(m_body); b->setContentsMargins(0, 0, 0, 0); b->setSpacing(10);
-    m_remote = new QWidget; auto *r = new QHBoxLayout(m_remote); r->setContentsMargins(0, 0, 0, 0); r->addWidget(m_fetch); r->addWidget(m_pull); r->addWidget(m_push);
+    m_remote = new QWidget; auto *r = new QHBoxLayout(m_remote); r->setContentsMargins(0, 0, 0, 0); r->addWidget(m_fetch); r->addWidget(m_pull); r->addWidget(m_push); r->addWidget(m_publish);
     b->addWidget(m_remote); b->addWidget(m_banner); b->addWidget(m_tabs); b->addWidget(m_stack, 1);
     auto *l = new QVBoxLayout(this); l->setContentsMargins(14, 12, 14, 10); l->setSpacing(8);
     l->addWidget(m_name); l->addWidget(m_sub); l->addWidget(m_body, 1); l->addWidget(m_status);
@@ -84,7 +85,7 @@ GitPanel::GitPanel(QWidget *p) : QWidget(p) {
     };
     fail = [this](const QString &t, const QString &x) { tell(this, t, x.right(1500), true); };
     connect(m_tabs, &QTabBar::currentChanged, m_stack, &QStackedWidget::setCurrentIndex);
-    connect(m_fetch, &QPushButton::clicked, this, [this] { fetch(); }); connect(m_pull, &QPushButton::clicked, this, &GitPanel::pull); connect(m_push, &QPushButton::clicked, this, &GitPanel::push);
+    connect(m_fetch, &QPushButton::clicked, this, [this] { fetch(); }); connect(m_pull, &QPushButton::clicked, this, &GitPanel::pull); connect(m_push, &QPushButton::clicked, this, &GitPanel::push); connect(m_publish, &QPushButton::clicked, this, &GitPanel::publishWanted);
     connect(ab, &QPushButton::clicked, this, &GitPanel::abortBusy); connect(co, &QPushButton::clicked, this, &GitPanel::continueBusy);
     connect(m_switch, &QPushButton::clicked, this, [this] { if (auto *x = selected()) checkout(*x); });
     connect(m_branches, &QListWidget::itemActivated, this, [this] { if (auto *x = selected()) checkout(*x); });
@@ -139,6 +140,7 @@ void GitPanel::updateButtons() {
     bool free = !m_busy && m_s.busy.isEmpty(), remote = !m_s.remotes.isEmpty();
     auto *b = selected();
     m_fetch->setEnabled(!m_busy && remote); m_pull->setEnabled(free && !m_s.upstream.isEmpty()); m_push->setEnabled(free && remote && !m_s.log.isEmpty() && m_s.info.branch != L("detached HEAD"));
+    m_publish->setEnabled(free && m_s.info.branch != L("detached HEAD"));
     m_switch->setEnabled(free && b && !b->current); m_merge->setEnabled(free && b && !b->current); m_new->setEnabled(free);
     m_continue->setEnabled(!m_busy && !m_conflicts);
     // Nichts angehakt: dann gilt der Commit fuer alles
@@ -155,7 +157,7 @@ void GitPanel::show() {
     auto &g = m_s.info;
     m_sub->setText(g.branch + (m_s.remotes.isEmpty() ? L("  ·  local only") : m_s.upstream.isEmpty() ? L("  ·  not uploaded yet") : "  →  " + m_s.upstream));
     m_pull->setText(g.behind ? QString("Pull ↓%1").arg(g.behind) : "Pull"); m_push->setText(g.ahead ? QString("Push ↑%1").arg(g.ahead) : "Push");
-    m_fetch->setVisible(!m_s.remotes.isEmpty()); m_pull->setVisible(!m_s.remotes.isEmpty()); m_push->setVisible(!m_s.remotes.isEmpty());
+    m_fetch->setVisible(!m_s.remotes.isEmpty()); m_pull->setVisible(!m_s.remotes.isEmpty()); m_push->setVisible(!m_s.remotes.isEmpty()); m_publish->setVisible(m_s.remotes.isEmpty());
     int conf = 0; for (auto &f : m_s.files) conf += conflict(f);
     m_conflicts = conf;
     m_banner->setVisible(!m_s.busy.isEmpty());
