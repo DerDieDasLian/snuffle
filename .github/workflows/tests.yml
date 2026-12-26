@@ -18,10 +18,10 @@ jobs:
     steps:
       - run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3 g++ make pkg-config qmake6 qt6-base-dev libqt6svg6-dev qt6-translations-l10n libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev libmariadb3 postgresql pgbouncer mariadb-server poppler-utils libpoppler-glib8 ffmpeg libmpv2 zip unzip fonts-dejavu-core dbus locales
+          apt-get install -y --no-install-recommends ca-certificates git python3 g++ make pkg-config qmake6 qt6-base-dev libqt6svg6-dev qt6-translations-l10n libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev libmariadb3 postgresql pgbouncer mariadb-server poppler-utils libpoppler-glib8 ffmpeg libmpv2 p7zip-full unzip sqlite3 qt6-image-formats-plugins fonts-dejavu-core dbus
       - uses: actions/checkout@v7
       - name: Build and test
         run: |
           useradd -m tester
           chown -R tester .
-          su tester -c "dbus-run-session ./tests/run.sh"
+          su tester -c "LANG=C.UTF-8 dbus-run-session ./tests/run.sh"

@@ -404,6 +404,7 @@ private slots:
     // Hochkant gefilmt (Drehvermerk) und HDR; SNUFFLE_VIDEO=datei prueft zusaetzlich eine eigene Datei
     void videoLage() {
         if (!Player::available() || QStandardPaths::findExecutable("ffmpeg").isEmpty()) QSKIP("mpv oder ffmpeg fehlt");
+        { QProcess h; h.start("ffmpeg", {"-hide_banner", "-h", "long"}); h.waitForFinished(); if (!h.readAllStandardOutput().contains("display_rotation")) QSKIP("ffmpeg ist zu alt"); }
         auto ff = [&](QStringList a) { return QProcess::execute("ffmpeg", QStringList{"-v", "error", "-nostdin", "-y"} + a) == 0; };
         QVERIFY(ff({"-f", "lavfi", "-i", "color=red:s=320x180:r=25:d=2,drawbox=x=0:y=0:w=160:h=180:color=blue:t=fill", "-c:v", "mpeg4", "-q:v", "3", r + "/q.mp4"}));
         for (auto [deg, blau] : {std::pair{90, QPointF(.5, .9)}, {270, QPointF(.5, .1)}, {180, QPointF(.9, .5)}}) { // Anzeigen gegen den Uhrzeigersinn

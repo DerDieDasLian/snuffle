@@ -72,7 +72,7 @@ QString setChooser(bool on) {
     QSettings s; const QString portal = data() + "/xdg-desktop-portal/portals/snuffle.portal", from = activeConfig(), own = config() + "/xdg-desktop-portal/";
     if (!on) {
         const QString file = s.value("portalFile").toString(); QString old = read(file);
-        if (!old.isEmpty()) { QString now = portalConfig(old, false, s.value("portalBefore").toString(), nullptr); if (s.value("portalMade").toBool() && now.trimmed() == s.value("portalCopy").toString().trimmed()) QFile::remove(file); else if (QString e = write(file, now); !e.isEmpty()) return e; }
+        if (!old.isEmpty()) { QString now = portalConfig(old, false, s.value("portalBefore").toString(), nullptr); if (s.value("portalMade").toBool() && (now.trimmed() == s.value("portalCopy").toString().trimmed() || now.trimmed() == "[preferred]")) QFile::remove(file); else if (QString e = write(file, now); !e.isEmpty()) return e; }
         QFile::remove(portal); dropService(portalName); for (auto k : {"portalFile", "portalBefore", "portalMade", "portalCopy"}) s.remove(k); reloadBus(); return {};
     }
     if (chooser()) return addService(portalName); // schon an, nur den Programmpfad auffrischen

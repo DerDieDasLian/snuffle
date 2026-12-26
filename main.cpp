@@ -8,11 +8,13 @@
 #include "theme.h"
 #include "dialogs.h"
 #include <QApplication>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QSettings>
 #include <QInputDialog>
 #include <QLibraryInfo>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTranslator>
 #include <QTimer>
 #include <cstdio>
@@ -45,6 +47,7 @@ int main(int argc, char **argv) {
     dressDialogs(app);
     if (qEnvironmentVariableIsSet("SNUFFLE_ASKPASS")) return askpass(app.arguments().value(1)); // Hilfsprogramm fuer git und ssh
     const bool service = argc == 2 && !std::strcmp(argv[1], "--service");
+    QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)); // ohne den Ordner legt Qt keinen Papierkorb an
     Theme::apply(app, service);
     if (service) { if (!startService()) return 1; int rc = app.exec(); std::fflush(nullptr); std::_Exit(rc); }
     const QString self = app.applicationFilePath(); // vor einem Update merken, danach zeigt /proc auf die alte Datei

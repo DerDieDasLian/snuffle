@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")"
 python3 check_i18n.py
+(cd .. && qmake6 && make -j"$(nproc)") > /dev/null # some tests start the program itself
 qmake6 tests.pro > /dev/null
 make -j"$(nproc)" QMAKE_CXXFLAGS_WARN_ON=-w > /dev/null
 export PATH="$PATH:/usr/sbin:$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1)"
@@ -52,7 +53,7 @@ fi
 
 if has mariadbd && has mariadb-install-db; then
     mariadb-install-db --no-defaults --datadir="$tmp/maria" --auth-root-authentication-method=normal --skip-test-db > "$tmp/maria.log" 2>&1
-    mariadbd --no-defaults --datadir="$tmp/maria" --socket="$tmp/maria.sock" --port=54331 --bind-address=127.0.0.1 --pid-file="$tmp/maria.pid" >> "$tmp/maria.log" 2>&1 &
+    mariadbd --no-defaults --datadir="$tmp/maria" --socket="$tmp/maria.sock" --port=54331 --bind-address=127.0.0.1 --character-set-server=utf8mb4 --pid-file="$tmp/maria.pid" >> "$tmp/maria.log" 2>&1 &
     maria=$!
     for _ in $(seq 100); do [ -S "$tmp/maria.sock" ] && break; sleep .1; done
     mariadb --no-defaults -S "$tmp/maria.sock" -u root <<'SQL'
