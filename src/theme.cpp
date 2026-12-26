@@ -159,6 +159,11 @@ QColor Theme::readable(QColor c, bool onDark) {
     }
     return c;
 }
+// Desktops wie GTK geben einzelnen Elementen eine eigene Schrift, die sonst Vorrang vor der eingestellten haette
+void Theme::fixFonts() {
+    const QFont f = QApplication::font();
+    for (auto c : {"QLabel", "QAbstractItemView", "QListView", "QListBox", "QHeaderView", "QPushButton", "QToolButton", "QCheckBox", "QRadioButton", "QMenu", "QMenuBar", "QMenuItem", "QTipLabel", "QStatusBar", "QMessageBox", "QTitleBar", "QComboMenuItem", "QComboLineEdit"}) if (QApplication::font(c) != f) QApplication::setFont(f, c);
+}
 void Theme::apply(QApplication &app) {
     QString mode = cfgS("theme");
     // 1 = Qt::ColorScheme::Light, die Eigenschaft gibt es ab Qt 6.5
@@ -198,7 +203,7 @@ void Theme::apply(QApplication &app) {
     static bool bundled = false;
     if (fam.startsWith("Inter") && !bundled) { bundled = true; if (!QFontDatabase::hasFamily("Inter")) QFontDatabase::addApplicationFont(":/fonts/InterVariable.ttf"); }
     QFont f; f.setFamilies({fam == "Inter" && !QFontDatabase::hasFamily("Inter") ? QString("Inter Variable") : fam, "Noto Sans", "sans-serif"}); f.setPointSizeF(cfgD("fontSize"));
-    app.setFont(f);
+    app.setFont(f); fixFonts();
     static bool styled = false;
     if (!styled) { app.setStyle(QStyleFactory::create("Fusion")); styled = true; }
     QPalette p;
@@ -262,7 +267,7 @@ QScrollBar::handle{background:@inactive;border-radius:3px;margin:2px;min-height:
 QScrollBar::add-line,QScrollBar::sub-line{width:0;height:0} QScrollBar::add-page,QScrollBar::sub-page{background:transparent}
 QMenu{background:@side;border:1px solid @line;border-radius:9px;padding:5px} QMenu::item{padding:5px 28px 5px 12px;border-radius:5px} QMenu::item:selected{background:@accent;color:@onacc}
 QMenu::item:disabled{color:@dim} QMenu::separator{height:1px;background:@line;margin:5px 10px}
-QCheckBox::indicator,QListView::indicator{width:14px;height:14px;border:1px solid @dim;border-radius:4px;background:@field} QCheckBox::indicator:checked,QListView::indicator:checked{background:@accent;border-color:@tint;image:url(:/check.svg)} QCheckBox:focus{text-decoration:underline}
+QCheckBox::indicator,QListView::indicator{width:14px;height:14px;border:1px solid @dim;border-radius:4px;background:@field} QCheckBox::indicator:checked,QListView::indicator:checked{background:@accent;border-color:@tint;image:url(:/check.svg)} QCheckBox::indicator:indeterminate,QListView::indicator:indeterminate{background:@accent;border-color:@tint;image:url(:/dash.svg)} QCheckBox:focus{text-decoration:underline}
 QTableCornerButton::section{background:@bg;border:none;border-bottom:1px solid @line}
 QProgressBar{background:@inactive;border:none;border-radius:2px;max-height:4px} QProgressBar::chunk{background:@accent;border-radius:2px}
 )";
@@ -292,9 +297,9 @@ QTabBar::tab{border:none;border-radius:14px;padding:6px 13px;margin-right:3px} Q
 QMenu::item:selected,QListWidget#plain::item:selected,QListWidget#plain::item:selected:active{background:@sel;color:@seltext}
 QComboBox QAbstractItemView,QTableView{selection-background-color:@sel;selection-color:@seltext} QComboBox::drop-down{height:24px;width:24px;border-radius:12px;background:@sel}
 #key{border:none;border-radius:8px;padding:3px 9px} #code{border:none;border-radius:16px} QToolTip{background:@field;border:none}
-QCheckBox::indicator,QListView::indicator{border:2px solid @dim;border-radius:5px;background:transparent} QCheckBox::indicator:checked,QListView::indicator:checked{background:@accent;border-color:@accent;image:url(@check)}
+QCheckBox::indicator,QListView::indicator{border:2px solid @dim;border-radius:5px;background:transparent} QCheckBox::indicator:checked,QListView::indicator:checked{background:@accent;border-color:@accent;image:url(@check)} QCheckBox::indicator:indeterminate,QListView::indicator:indeterminate{background:@accent;border-color:@accent;image:url(@dash)}
 )";
-    s.replace("@check", m3 && dark ? ":/check-dark.svg" : ":/check.svg");
+    s.replace("@check", m3 && dark ? ":/check-dark.svg" : ":/check.svg"); s.replace("@dash", m3 && dark ? ":/dash-dark.svg" : ":/dash.svg");
     s.replace("@m3pt", QString::number(f.pointSizeF() * 2.1, 'f', 1) + "pt");
     s.replace("@seltext", cur.selText.name()); s.replace("@onacc", cur.onAcc.name()); s.replace("@sel", cur.sel.name());
     double pt = f.pointSizeF();

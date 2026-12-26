@@ -1,5 +1,4 @@
 #include "agent.h"
-#include "../src/dialogs.h"
 #include "../src/chooser.h"
 #include "../src/defaults.h"
 #include "../src/portal.h"
@@ -15,7 +14,7 @@
 #include <QComboBox>
 #include <QFontComboBox>
 #include <QAbstractItemView>
-#include <QMessageBox>
+#include "../src/dialogs.h"
 #include <QLabel>
 #include "db.h"
 #include <QHeaderView>
@@ -50,6 +49,8 @@
 #include <QtTest>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPlainTextEdit>
+#include <QTabBar>
 #include <QAction>
 #include <QInputDialog>
 #include <QTranslator>
@@ -64,6 +65,12 @@ class T : public QObject {
     QStringList errs;
     void waitOps() { QTRY_VERIFY_WITH_TIMEOUT(Ops::self()->active().isEmpty(), 20000); }
     static QStringList ls(const QString &d) { return QDir(d).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name); }
+    // Spaltenliste fuer KI-Agenten: lesbare Namen und Fremdschluessel
+    void columnsOf(DbConfig c, const QString &pw = {}) {
+        c.name = "Refs"; c.db = "refs"; c.agent = true; const auto old = Db::load(); Db::save({c}); if (!pw.isEmpty()) Db::remember(c, pw); auto *S = Settings::self(); S->set("agent", true); S->set("agentDb", true); QString a, b;
+        Agent::self()->call("describe_table", {{"database", "Refs"}, {"table", "a"}}, [&](QString t, bool) { a = t; }, nullptr); Agent::self()->call("describe_table", {{"database", "Refs"}, {"table", "b"}}, [&](QString t, bool) { b = t; }, nullptr);
+        QTRY_VERIFY(!a.isEmpty() && !b.isEmpty()); QVERIFY2(a.contains(R"("columns":["name","type","primary_key","default","required","references"])"), qPrintable(a)); QVERIFY2(b.contains("\"a.id\"") && !a.contains("a.id"), qPrintable(b)); S->set("agent", false); Db::save(old);
+    }
 private slots:
     void initTestCase() { connect(Ops::self(), &Ops::finished, this, [this](JobPtr j) { errs = j->errors; }); }
     void init() { static int n = 0; r = QDir::homePath() + "/t" + QString::number(++n); QDir().mkpath(r); errs.clear(); Ops::self()->onConflict = nullptr; Ops::self()->onPassword = nullptr; }
@@ -215,6 +222,20 @@ private slots:
         // Vormerken und Commit
         put(r + "/b/n ä.txt", "1"); p.refresh(); idle(); QCOMPARE(p.state().files.size(), 1); p.stage({"n ä.txt"}, true); idle(); QCOMPARE(p.state().info.staged, 1); p.stage({"n ä.txt"}, false); idle(); QCOMPARE(p.state().info.staged, 0);
         p.stage({"n ä.txt"}, true); idle(); p.commit("zwei"); idle(); QCOMPARE(p.state().log.first().subject, "zwei"); p.push(); idle();
+        // Anhaken: schnell hintereinander, Bereich, Auswahl, Leertaste, alles, und Commit ohne Haken
+        {
+            for (int k = 0; k < 40; ++k) put(r + QString("/b/v%1").arg(k, 2, 10, QChar('0')), "1"); g("b", {"config", "status.showUntrackedFiles", "all"});
+            p.resize(300, 600); p.setVisible(true); p.refresh(); idle(); p.findChild<QTabBar *>()->setCurrentIndex(1); QListWidget *l = nullptr; for (auto *x : p.findChildren<QListWidget *>()) if (x->selectionMode() == QAbstractItemView::ExtendedSelection) l = x; QVERIFY(l); QCOMPARE(l->count(), 40);
+            auto *all = p.findChild<QCheckBox *>(); auto staged = [&] { idle(); return g("b", {"diff", "--cached", "--name-only"}).split('\n', Qt::SkipEmptyParts).size(); };
+            auto box = [&](int row, Qt::KeyboardModifiers m = {}) { QTest::mouseClick(l->viewport(), Qt::LeftButton, m, QPoint(l->visualItemRect(l->item(row)).left() + 14, l->visualItemRect(l->item(row)).center().y())); };
+            auto shot = [&](const char *n) { if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) p.grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + '/' + n); };
+            for (int k = 0; k < 6; ++k) box(k); QCOMPARE(staged(), 6); QCOMPARE(all->checkState(), Qt::PartiallyChecked); shot("haken.png"); box(2); QCOMPARE(staged(), 5); box(2); box(2); box(2); QCOMPARE(staged(), 6);
+            box(10, Qt::ShiftModifier); QCOMPARE(staged(), 11); all->click(); QCOMPARE(staged(), 40); QCOMPARE(all->checkState(), Qt::Checked); all->click(); QCOMPARE(staged(), 0); QCOMPARE(all->checkState(), Qt::Unchecked);
+            auto line = [&](int row, Qt::KeyboardModifiers m) { QTest::mouseClick(l->viewport(), Qt::LeftButton, m, l->visualItemRect(l->item(row)).center()); };
+            line(1, {}); line(4, Qt::ShiftModifier); QCOMPARE(l->selectedItems().size(), 4); QCOMPARE(staged(), 0); box(3); QCOMPARE(staged(), 4); QCOMPARE(l->selectedItems().size(), 4); QTest::keyClick(l, Qt::Key_Space); QCOMPARE(staged(), 0);
+            l->verticalScrollBar()->setValue(l->verticalScrollBar()->maximum()); const int pos = l->verticalScrollBar()->value(); QVERIFY(pos > 0); box(39); QCOMPARE(staged(), 1); QCOMPARE(l->verticalScrollBar()->value(), pos); box(39); QCOMPARE(staged(), 0);
+            auto *msg = p.findChild<QPlainTextEdit *>(); msg->setPlainText("alles"); QPushButton *c = nullptr; for (auto *x : p.findChildren<QPushButton *>()) if (x->text() == L("Commit all")) c = x; QVERIFY(c && c->isEnabled()); shot("commit.png"); c->click(); idle(); QCOMPARE(p.state().log.first().subject, "alles"); QCOMPARE(p.state().files.size(), 0); QCOMPARE(msg->toPlainText(), ""); QVERIFY(!all->isEnabled()); p.push(); idle(); p.hide();
+        }
         // Server ist weiter: Push wird abgelehnt, Pull fragt nach und fuehrt zusammen
         put(r + "/a/g", "1"); g("a", {"add", "."}); g("a", {"commit", "-qm", "a"}); g("a", {"pull", "-q", "--no-rebase", "--no-edit"}); g("a", {"push", "-q"});
         put(r + "/b/h", "1"); g("b", {"add", "."}); g("b", {"commit", "-qm", "b"}); p.refresh(); idle(); p.push(); idle(); QVERIFY2(failed.contains("Pull"), qPrintable(failed));
@@ -225,7 +246,8 @@ private slots:
         p.merge("k"); idle(); QCOMPARE(p.state().busy, "merge"); QCOMPARE(p.state().info.status.value("f"), 'U');
         if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) { p.resize(320, 700); p.grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + "/konflikt.png"); }
         p.abortBusy(); idle(); QCOMPARE(p.state().busy, ""); QCOMPARE(get(r + "/b/f"), "m\n");
-        p.merge("k"); idle(); put(r + "/b/f", "beide\n"); p.stage({"f"}, true); idle(); p.continueBusy(); idle(); QCOMPARE(p.state().busy, ""); QCOMPARE(get(r + "/b/f"), "beide\n"); QVERIFY(p.state().log.first().subject.startsWith("Merge"));
+        p.merge("k"); idle(); put(r + "/b/zusatz", "1"); p.refresh(); idle(); p.stageAll(true); idle(); QCOMPARE(p.state().info.status.value("f"), 'U'); QVERIFY(g("b", {"diff", "--cached", "--name-only"}).contains("zusatz"));
+        p.stageAll(false); idle(); QCOMPARE(p.state().busy, "merge"); QCOMPARE(p.state().info.status.value("f"), 'U'); QCOMPARE(p.state().info.status.value("zusatz"), '?'); QFile::remove(r + "/b/zusatz"); put(r + "/b/f", "beide\n"); p.stage({"f"}, true); idle(); p.continueBusy(); idle(); QCOMPARE(p.state().busy, ""); QCOMPARE(get(r + "/b/f"), "beide\n"); QVERIFY(p.state().log.first().subject.startsWith("Merge"));
         // Loeschen: ungemergter Branch nur nach Rueckfrage
         g("b", {"switch", "-qc", "u"}); put(r + "/b/u", "1"); g("b", {"add", "."}); g("b", {"commit", "-qm", "u"}); g("b", {"switch", "-q", "main"}); p.refresh(); idle();
         answer = -1; p.deleteBranch("u"); idle(); QCOMPARE(br("u").name, "u"); p.deleteBranch("k"); idle(); QCOMPARE(br("k").name, "");
@@ -347,7 +369,7 @@ private slots:
         { Chooser c(q); c.show(); QTRY_COMPARE(c.pane()->model()->rowCount(), 5); c.pane()->select("Urlaub"); c.okButton()->click(); QCOMPARE(c.paths(), QStringList{r + "/Urlaub"}); }
         q.mode = ChooserRequest::Save; q.name = "notiz.txt";
         { Chooser c(q); c.show(); QTRY_COMPARE(c.pane()->model()->rowCount(), 5); QCOMPARE(c.nameEdit()->selectedText(), "notiz"); if (!out.isEmpty()) c.grab().save(out + "/sichern.png");
-          auto answer = [&](bool yes) { QTimer::singleShot(150, &c, [yes] { auto *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()); QVERIFY(b); for (auto *x : b->buttons()) if ((b->buttonRole(x) == QMessageBox::DestructiveRole) == yes) x->click(); }); };
+          auto answer = [&](bool yes) { QTimer::singleShot(150, &c, [yes] { auto *b = qobject_cast<Alert *>(QApplication::activeModalWidget()); QVERIFY(b); b->buttons()[yes]->click(); }); };
           answer(false); c.okButton()->click(); QVERIFY(c.paths().isEmpty()); QVERIFY(c.isVisible()); answer(true); c.okButton()->click(); QCOMPARE(c.paths(), QStringList{r + "/notiz.txt"}); QCOMPARE(get(r + "/notiz.txt"), QByteArray("alt")); } // Schreiben ist Sache der App
         { Chooser c(q); c.show(); QTRY_COMPARE(c.pane()->model()->rowCount(), 5); c.nameEdit()->setText("gibtsnicht/a.txt"); c.okButton()->click(); QVERIFY(c.paths().isEmpty()); c.nameEdit()->setText("Urlaub"); c.okButton()->click(); QTRY_COMPARE(c.pane()->dir(), r + "/Urlaub"); c.nameEdit()->setText("neu.txt"); QTest::keyClick(c.nameEdit(), Qt::Key_Return); QCOMPARE(c.paths(), QStringList{r + "/Urlaub/neu.txt"}); }
         q.mode = ChooserRequest::SaveMany; q.files = {"notiz.txt", "neu.txt", "../../boese", "neu.txt"};
@@ -407,7 +429,7 @@ private slots:
         QTest::keyClick(p->view(), Qt::Key_Space); QPointer<QuickLook> q; for (auto *x : qApp->topLevelWidgets()) if (auto *y = qobject_cast<QuickLook *>(x)) q = y; QVERIFY(q);
         auto shot = [&](const char *n) { QTest::qWait(350); if (!out.isEmpty()) q->grab().save(out + '/' + n + ".png"); };
         auto pull = [&](QWidget *v, QRectF on, QList<QPointF> l) { auto at = [&](QPointF f) { return QPointF(on.x() + f.x() * on.width(), on.y() + f.y() * on.height()).toPoint(); }; QTest::mousePress(v, Qt::LeftButton, {}, at(l[0])); for (int i = 1; i < l.size(); ++i) QTest::mouseMove(v, at(l[i])); QTest::mouseRelease(v, Qt::LeftButton, {}, at(l.last())); };
-        QTimer stuck; stuck.start(2000); QPointer<QWidget> last; connect(&stuck, &QTimer::timeout, q, [&last] { if (auto *b = qobject_cast<QMessageBox *>(qApp->activeModalWidget()); !b || b != last) last = b; else { qWarning("unerwartet: %s", qPrintable(b->text())); b->reject(); } }); // haengt nie an einer Rueckfrage fest
+        QTimer stuck; stuck.start(2000); QPointer<QWidget> last; connect(&stuck, &QTimer::timeout, q, [&last] { if (auto *b = qobject_cast<Alert *>(qApp->activeModalWidget()); !b || b != last) last = b; else { qWarning("unerwartet: %s", qPrintable(b->windowTitle())); b->reject(); } }); // haengt nie an einer Rueckfrage fest
         // Bild
         QTRY_VERIFY(!q->current().isNull()); QTest::keyClick(q, Qt::Key_E); QVERIFY(q->editing()); auto *v = q->image(); QTest::qWait(150);
         q->pick(QuickLook::Rect); pull(v, v->target(), {{.1, .2}, {.2, .3}, {.4, .6}}); QVERIFY(q->dirty()); q->pick(QuickLook::Arrow); pull(v, v->target(), {{.9, .9}, {.7, .7}, {.45, .55}}); q->pick(QuickLook::Pen); { QList<QPointF> l; for (int i = 0; i < 40; ++i) l << QPointF(.55 + i * .01, .3 + .08 * std::sin(i * .5)); pull(v, v->target(), l); } q->pick(QuickLook::Marker); pull(v, v->target(), {{.1, .8}, {.2, .8}, {.4, .8}});
@@ -416,9 +438,9 @@ private slots:
         const qreal width = q->current().width(); q->pick(QuickLook::Crop); pull(v, v->target(), {{0, 0}, {.3, .5}, {.5, 1}}); QVERIFY(qAbs(q->current().width() - width / 2) <= width * .01); q->undo(); QCOMPARE(q->current().width(), int(width)); QVERIFY(red(q->current(), .1, .4));
         q->rotate(1); QCOMPARE(q->current().height(), int(width)); const QByteArray before = get(r + "/1 bild.png"); QCOMPARE(q->save(), QString()); QCOMPARE(QImageReader(r + "/1 bild.png").size(), QSize(4000, 8000)); QVERIFY(get(r + "/1 bild.png") != before); QVERIFY(!q->dirty());
         QVERIFY(red(QImage(r + "/1 bild.png"), .6, .1)); { bool kept = false; QDirIterator it(QDir::homePath() + "/.local/share/Trash/files", QDir::Files); while (it.hasNext()) kept |= get(it.next()) == before; QVERIFY(kept); } // die alte Version liegt im Papierkorb
-        for (auto n : {"k.webp", "k.pdf", "k.jpg"}) { QTRY_VERIFY(!q->current().isNull()); QCOMPARE(q->save(r + '/' + n), QString()); QVERIFY(QFileInfo(r + '/' + n).size() > 500); QVERIFY(QFile::remove(r + '/' + n)); } QTimer::singleShot(200, q, [] { if (auto *b = qobject_cast<QMessageBox *>(qApp->activeModalWidget())) b->accept(); }); QVERIFY(!q->save(r + "/k.xyz").isEmpty() && !QFile::exists(r + "/k.xyz"));
+        for (auto n : {"k.webp", "k.pdf", "k.jpg"}) { QTRY_VERIFY(!q->current().isNull()); QCOMPARE(q->save(r + '/' + n), QString()); QVERIFY(QFileInfo(r + '/' + n).size() > 500); QVERIFY(QFile::remove(r + '/' + n)); } QTimer::singleShot(200, q, [] { if (auto *b = qobject_cast<Alert *>(qApp->activeModalWidget())) b->accept(); }); QVERIFY(!q->save(r + "/k.xyz").isEmpty() && !QFile::exists(r + "/k.xyz"));
         // Rueckfrage bei ungesicherten Aenderungen
-        auto answer = [&](QString text, bool *seen) { auto *t = new QTimer(q); t->start(50); connect(t, &QTimer::timeout, q, [=] { if (auto *b = qobject_cast<QMessageBox *>(qApp->activeModalWidget())) { *seen = true; for (auto *x : b->buttons()) if (x->text().remove('&') == text) { t->deleteLater(); x->click(); return; } } }); };
+        auto answer = [&](QString text, bool *seen) { auto *t = new QTimer(q); t->start(50); connect(t, &QTimer::timeout, q, [=] { if (auto *b = qobject_cast<Alert *>(qApp->activeModalWidget())) { *seen = true; for (auto *x : b->buttons()) if (x->text().remove('&') == text) { t->deleteLater(); x->click(); return; } } }); };
         p->focusView(); p->select("3 foto.jpg"); QTRY_COMPARE(q->shown(), r + "/3 foto.jpg"); QTRY_COMPARE(q->current().width(), 400); q->flip(); bool seen = false; answer(L("Cancel"), &seen); QTest::keyClick(q, Qt::Key_Escape); QVERIFY(seen && q && q->isVisible() && q->dirty());
         seen = false; answer(L("Cancel"), &seen); w.close(); QVERIFY(seen && w.isVisible() && q);
         p->select("1 bild.png"); QTest::qWait(250); QCOMPARE(q->shown(), r + "/3 foto.jpg"); // die Auswahl in der Liste wirft nichts weg
@@ -477,6 +499,45 @@ private slots:
         put(QDir::homePath() + "/.config/mimeapps.list", "[Default Applications]\ntext/html=helium.desktop\ninode/directory=alt.desktop\n"); QTest::qWait(300);
         QCOMPARE(Defaults::setFolders(true), ""); QTRY_VERIFY(Defaults::folders()); QCOMPARE(Defaults::setFolders(false), ""); QTRY_VERIFY(!Defaults::folders()); QVERIFY(get(QDir::homePath() + "/.config/mimeapps.list").contains("inode/directory=alt.desktop")); QVERIFY(get(QDir::homePath() + "/.config/mimeapps.list").contains("text/html=helium"));
     }
+    void fragen() {
+        // Meldungen: nichts abgeschnitten, keine Standardsymbole auf den Knoepfen, und jede Antwort kommt richtig an
+        const QByteArray out = qgetenv("SNUFFLE_SHOTS"); int n = 0;
+        auto look = [&](const QString &press) { QTimer::singleShot(120, this, [&, press] {
+            auto *b = qobject_cast<Alert *>(QApplication::activeModalWidget()); QVERIFY(b); if (!out.isEmpty()) b->grab().save(out + QString("/frage%1.png").arg(++n));
+            for (auto *l : b->findChildren<QWidget *>()) if (l->isVisible()) { QVERIFY2(b->rect().contains(QRect(l->mapTo(b, QPoint()), l->size())), qPrintable(l->metaObject()->className())); QVERIFY(l->width() >= l->sizeHint().width() && l->height() >= l->sizeHint().height()); }
+            QAbstractButton *hit = nullptr; for (auto *x : b->buttons()) { QVERIFY(x->icon().isNull()); if (x->text().remove('&') == press) hit = x; } if (press.isEmpty()) QTest::keyClick(b, Qt::Key_Escape); else { QVERIFY(hit); hit->click(); } }); };
+        const QString text = "You can then change and delete data in “production-main”. Changes cannot be undone.", name = "“" + QString("a_very_long_file_name_without_any_space").repeated(4) + ".txt” already exists here.";
+        for (QString style : {"mac", "flat", "expressive"}) { Settings::self()->set("look", style); Theme::apply(*qApp);
+            look("Allow writing"); QVERIFY(ask(nullptr, "Allow writing?", text, "Allow writing")); look(L("Cancel")); QVERIFY(!ask(nullptr, "Delete rows?", text, L("Delete"), true)); look({}); QVERIFY(!ask(nullptr, "Empty the trash?", "Short.", L("Delete"), true));
+            look(L("OK")); tell(nullptr, name, name, true); QVERIFY(!QTest::currentTestFailed());
+        }
+        Settings::self()->set("look", "mac"); Theme::apply(*qApp);
+    }
+    void auswahlmenues() {
+        // Jede Auswahl in den Einstellungen zeigt ihre Texte ganz, und keine Zwischenueberschrift steht doppelt auf einer Seite
+        QStringList seen; QString last; for (auto &p : Settings::prefs()) { const QString s = p.page + '/' + p.section; if (p.page.isEmpty() || s == last) continue; QVERIFY2(!seen.contains(s), qPrintable(s)); seen << s; last = s; }
+        QApplication::setFont(QFont("DejaVu Sans", 14), "QLabel"); QApplication::setFont(QFont("DejaVu Sans", 14), "QAbstractItemView"); Theme::apply(*qApp); for (auto c : {"QLabel", "QAbstractItemView", "QPushButton", "QMenu"}) QCOMPARE(QApplication::font(c), QApplication::font()); // Schrift des Desktops
+        MainWindow w(r); w.show(); QStringList pages; for (auto &p : Settings::prefs()) if (!p.page.isEmpty() && !pages.contains(p.page)) pages << p.page; int n = 0;
+        for (QString style : {"mac", "flat", "expressive"}) for (QString font : {"", "DejaVu Sans"}) { Settings::self()->set("look", style); Settings::self()->set("font", font); Theme::apply(*qApp);
+            for (auto &page : pages) { auto *d = w.showSettings(page); QTest::qWait(20); for (auto *b : d->findChildren<Dropdown *>()) { if (!b->isVisible()) continue; b->showPopup(); QTest::qWait(10); auto *v = b->view(); ++n;
+                for (int i = 0; i < b->count(); ++i) { const int need = QFontMetrics(b->font()).horizontalAdvance(b->itemText(i)) + 35, have = v->visualRect(b->model()->index(i, 0)).intersected(v->viewport()->rect()).width(); QVERIFY2(have >= need, qPrintable(QString("%1 %2: %3 < %4").arg(style, b->itemText(i)).arg(have).arg(need))); }
+                if (b->itemData(0) == "ask" && !qEnvironmentVariable("SNUFFLE_SHOTS").isEmpty()) v->window()->grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + "/menue-" + style + ".png"); b->hidePopup(); } } }
+        QVERIFY(n > 30); Settings::self()->set("look", "mac"); Settings::self()->set("font", ""); Theme::apply(*qApp);
+    }
+    void leisten() {
+        // Git-Leiste nur in Repositories, Vorschau nur mit Auswahl, bei Datenbanken beides nie; eingeschaltet bleibt eingeschaltet
+        QDir().mkpath(r + "/repo"); QDir().mkpath(r + "/normal"); for (auto f : {"/repo/a.txt", "/normal/b.txt"}) { QFile x(r + f); QVERIFY(x.open(QIODevice::WriteOnly)); x.write("x"); }
+        QCOMPARE(QProcess::execute("git", {"-C", r + "/repo", "init", "-q"}), 0);
+        QCOMPARE(QProcess::execute("sqlite3", {r + "/x.db", "create table t(x)"}), 0);
+        MainWindow w(r + "/normal"); w.show(); auto *p = w.left(); QTRY_COMPARE(p->model()->rowCount(), 1);
+        w.showPanel(1); QTRY_VERIFY(!w.action("git")->isEnabled()); QVERIFY(!w.panelVisible());
+        p->go(r + "/repo"); QTRY_VERIFY(w.panelVisible()); QVERIFY(w.action("git")->isEnabled()); p->go(r + "/normal"); QTRY_VERIFY(!w.panelVisible()); p->go(r + "/repo"); QTRY_VERIFY(w.panelVisible());
+        p->go("sqlite:" + r + "/x.db"); QTRY_VERIFY(p->isDb()); QTRY_VERIFY(!w.panelVisible()); QVERIFY(!w.action("git")->isEnabled() && !w.action("preview")->isEnabled());
+        p->go(r + "/normal"); QTRY_COMPARE(p->model()->rowCount(), 1); w.showPanel(0); p->view()->clearSelection(); QTRY_VERIFY(!w.panelVisible()); QVERIFY(w.action("preview")->isChecked());
+        p->select("b.txt"); QTRY_VERIFY(w.panelVisible()); p->view()->clearSelection(); QTRY_VERIFY(!w.panelVisible());
+        p->select("b.txt"); QTRY_VERIFY(w.panelVisible()); p->go("sqlite:" + r + "/x.db"); QTRY_VERIFY(!w.panelVisible()); w.showPanel(0); QVERIFY(!w.panelVisible());
+        p->go("tag:red"); QTRY_VERIFY(!w.action("git")->isEnabled());
+    }
     void closeSettings() {
         MainWindow w(r); w.show();
         for (int how = 0; how < 3; ++how) { QPointer<SettingsDialog> d = w.showSettings("Keyboard"); QTest::qWait(80); QVERIFY(d->isVisible());
@@ -494,7 +555,7 @@ private slots:
         MainWindow w("db:Laden"); w.resize(1000, 640); w.show();
         QString text; bool err = false, back = false; auto send = [&](const QString &sql, QObject *who = nullptr, const char *tool = "change_database") { back = false; A->call(tool, {{"database", "Laden"}, {"sql", sql}, {"table", "t"}, {"reason", "Der Eintrag b ist doppelt vorhanden."}}, [&](QString t, bool e) { text = t; err = e; back = true; }, who); };
         send("DELETE FROM t WHERE id=2"); QTRY_VERIFY(back); QVERIFY(err); QVERIFY(text.contains("only allows reading")); QCOMPARE(sq("select count(*) from t"), "3");
-        a.agentWrite = true; Db::save({a}); QVERIFY(Db::load()[0].agentWrite); send({}, nullptr, "describe_table"); QTRY_VERIFY(back); QVERIFY(!err && text.contains("integer", Qt::CaseInsensitive)); send({}, nullptr, "list_databases"); QVERIFY(text.contains("\"change\""));
+        a.agentWrite = true; Db::save({a}); QVERIFY(Db::load()[0].agentWrite); send({}, nullptr, "describe_table"); QTRY_VERIFY(back); QVERIFY(!err && text.contains("integer", Qt::CaseInsensitive)); sq("create table k(id integer primary key, t_id integer references t(id))"); { QString k; A->call("describe_table", {{"database", "Laden"}, {"table", "k"}}, [&](QString t, bool e) { k = e ? "Fehler" : t; }, nullptr); QTRY_VERIFY(!k.isEmpty()); QVERIFY2(k.contains("\"references\"") && k.contains("\"primary_key\"") && k.contains("t.id"), qPrintable(k)); k.clear(); A->call("describe_table", {{"database", "Laden"}, {"table", "gibtsnicht"}}, [&](QString t, bool) { k = t; }, nullptr); QTRY_VERIFY(k.contains("no table")); } send({}, nullptr, "list_databases"); QVERIFY(text.contains("\"change\""));
         auto dlg = [&]() -> QDialog * { for (auto *d : w.findChildren<QDialog *>()) if (d->isVisible()) return d; return nullptr; };
         send("DELETE FROM t WHERE id=2"); QTRY_VERIFY(dlg()); QVERIFY(!back); QCOMPARE(sq("select count(*) from t"), "3"); { QStringList l; for (auto *x : dlg()->findChildren<QLabel *>()) l << x->text(); QVERIFY(l.join('|').contains("1 Zeile")); }
         QTest::qWait(900); if (QString o = qEnvironmentVariable("SNUFFLE_SHOTS"); !o.isEmpty()) dlg()->grab().save(o + "/erlauben.png"); QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : dlg(), Qt::Key_Return); QTRY_VERIFY(back); QVERIFY(err); QVERIFY(text.contains("declined")); QCOMPARE(sq("select count(*) from t"), "3"); // Enter lehnt ab
@@ -539,7 +600,7 @@ private slots:
           for (auto *x : q->fields()) { if (auto *e = qobject_cast<QLineEdit *>(x)) e->insert("Robin Berger"); if (auto *c = qobject_cast<QCheckBox *>(x)) c->click(); }
           auto at = [&](double x, double y) { const QRect r = q->pdf()->rect(0); return QPoint(int(r.x() + x * r.width()), int(r.y() + y * r.height())); };
           q->setColor("#ffd60a"); q->pick(QuickLook::Marker); QTest::mousePress(v, Qt::LeftButton, {}, at(.09, .232)); QTest::mouseMove(v, at(.4, .234)); QTest::mouseMove(v, at(.72, .236)); QTest::mouseRelease(v, Qt::LeftButton, {}, at(.72, .236)); QTest::qWait(900); QTRY_VERIFY(q->pdf()->rendered(0)); QTest::qWait(700); q->setFocus(); QTest::qWait(50); QVERIFY(q->grab().save(out + "/pdf.png"));
-          while (q->dirty()) { q->undo(); if (q->fields().size()) break; } QTimer::singleShot(200, q, [] { if (auto *b = qobject_cast<QMessageBox *>(qApp->activeModalWidget())) for (auto *x : b->buttons()) if (x->text().remove('&') == L("Don't save")) x->click(); }); q->close(); QTRY_VERIFY(!ql());
+          while (q->dirty()) { q->undo(); if (q->fields().size()) break; } QTimer::singleShot(200, q, [] { if (auto *b = qobject_cast<Alert *>(qApp->activeModalWidget())) for (auto *x : b->buttons()) if (x->text().remove('&') == L("Don't save")) x->click(); }); q->close(); QTRY_VERIFY(!ql());
           Settings::self()->set("qlMute", false); Settings::self()->set("qlVolume", 0); w.left()->select("hike.mp4"); QTest::keyClick(w.left()->view(), Qt::Key_Space); q = ql(); QVERIFY(q); QTRY_VERIFY_WITH_TIMEOUT(q->player()->hasFrame() && q->player()->position() > .3, 8000); q->resize(980, 640); q->player()->seek(9); QTest::qWait(600); q->player()->setPaused(true); QTest::qWait(300); q->player()->setVolume(70); QTest::qWait(200); QVERIFY(q->grab().save(out + "/video.png")); q->close(); }
         { ChooserRequest q; q.dir = p; q.app = "Browser"; q.title = de ? "Bild hochladen" : "Upload a picture"; q.filters = {{de ? "Bilder" : "Images", {{1, "image/*"}}}, {de ? "Alle Dateien" : "All files", {{0, "*"}}}}; Chooser c(q); c.show(); QTRY_VERIFY(c.pane()->model()->rowCount() >= 4); c.pane()->select("lake.jpg"); QTRY_VERIFY(c.okButton()->isEnabled()); QTest::qWait(700); QVERIFY(c.grab().save(out + "/chooser.png")); }
         { auto *S = Settings::self(); auto *A = Agent::self(); DbConfig a; a.name = "shop"; a.kind = "sqlite"; a.db = h + "/shop.db"; a.agent = a.agentWrite = true; Db::save({a}); S->set("agent", true); S->set("agentDb", true); S->set("agentChange", "ask"); MainWindow w("db:shop"); w.resize(980, 620); w.show(); bool back = false;
@@ -640,7 +701,7 @@ private slots:
     }
     void mysql() {
         QString port = qEnvironmentVariable("SNUFFLE_MYSQL"); if (port.isEmpty()) QSKIP("kein Testserver");
-        DbConfig c; QString pw; QCOMPARE(Db::parse("mysql://t:p@ss:w/rt@127.0.0.1:" + port + "/laden", &c, &pw), ""); c.name = "Laden"; Db::save({c}); QCOMPARE(pw, "p@ss:w/rt");
+        DbConfig c; QString pw; QCOMPARE(Db::parse("mysql://t:p@ss:w/rt@127.0.0.1:" + port + "/laden", &c, &pw), ""); c.name = "Laden"; Db::save({c}); QCOMPARE(pw, "p@ss:w/rt"); columnsOf(c, pw); QVERIFY(!QTest::currentTestFailed());
         MainWindow w(r); w.resize(1200, 700); w.show(); w.left()->openDb("db:Laden", pw); auto *v = w.left()->db(); QTRY_COMPARE_WITH_TIMEOUT(v->tables()->count(), 1, 8000); QCOMPARE(v->tables()->item(0)->text(), "ware");
         v->runSql("SELECT * FROM ware"); QTRY_COMPARE(v->model()->rowCount(), 300); QCOMPARE(v->model()->r.rows[0][3], "0x00ff"); QCOMPARE(v->model()->r.rows[1][2], "1.00");
         for (auto x : {"DROP TABLE ware", "/* a */ ALTER TABLE ware ADD x int", "TRUNCATE ware", "SET autocommit=1", "CREATE TABLE neu(a int)", "SELECT 1; DROP TABLE ware", "/*! DROP TABLE ware */", "WITH a AS (SELECT 1) DELETE FROM ware"}) { v->runSql("SELECT 1"); QTRY_COMPARE(v->model()->rowCount(), 1); v->runSql(x); QTest::qWait(150); QVERIFY2(!v->statusText().contains("Zeilen geändert"), x); }
@@ -702,6 +763,7 @@ private slots:
     }
     void postgres() {
         QString sock = qEnvironmentVariable("SNUFFLE_PGSOCK"); if (sock.isEmpty()) QSKIP("kein Testserver");
+        columnsOf({"", "postgres", sock, "54329", "refs", "tester"}); QVERIFY(!QTest::currentTestFailed());
         Db::save({{"Testdb", "postgres", sock, "54329", "postgres", "tester"}});
         MainWindow w("db:Testdb"); w.resize(1300, 760); w.show();
         auto *pg = w.left()->db(); QTRY_COMPARE(pg->tables()->count(), 3); QCOMPARE(w.sidebar()->findItems("Testdb", Qt::MatchExactly).size(), 1);

@@ -21,7 +21,6 @@
 #include <QJsonArray>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPageSize>
 #include <QPdfWriter>
 #include <QPushButton>
@@ -416,10 +415,10 @@ void QuickLook::placeFields() {
 bool QuickLook::leave() {
     if (m_entry) emit m_entry->editingFinished();
     if (!dirty()) return true;
-    QMessageBox b(QMessageBox::Question, L("Save changes?"), L("Save the changes to “%1”?").arg(m_cur.name), QMessageBox::NoButton, this); b.setTextFormat(Qt::PlainText); b.setInformativeText(L("The old version goes to the trash."));
-    auto *s = b.addButton(L("Save"), QMessageBox::AcceptRole); auto *n = b.addButton(L("Don't save"), QMessageBox::DestructiveRole); b.addButton(L("Cancel"), QMessageBox::RejectRole); b.setDefaultButton(s); b.exec();
-    if (b.clickedButton() == n) { m_undo.clear(); m_values = {}; return true; }
-    return b.clickedButton() == s && save().isEmpty();
+    Alert b(Alert::Question, L("Save the changes to “%1”?").arg(m_cur.name), L("The old version goes to the trash."), this);
+    b.add(L("Don't save")); b.add(L("Cancel")); b.add(L("Save"), true); const int k = b.run();
+    if (k == 0) { m_undo.clear(); m_values = {}; return true; }
+    return k == 2 && save().isEmpty();
 }
 void QuickLook::exportAs() {
     const bool pdf = page() == Pdf; const QString base = QFileInfo(shown()).completeBaseName(); const QString to = Chooser::saveAs(this, L("Save a copy as …"), m_cur.dir, base + (pdf ? ".pdf" : ".png")); if (!to.isEmpty()) save(to);
@@ -428,7 +427,7 @@ QString QuickLook::save(const QString &copy) {
     if (m_entry) emit m_entry->editingFinished();
     if (m_saving) return "…";
     const QString from = shown(), to = copy.isEmpty() ? from : copy; const bool pdf = page() == Pdf; if (!pdf && m_now.isNull()) return "…";
-    if (!pdf && !QImageWriter::supportedImageFormats().contains(QFileInfo(to).suffix().toLower().toUtf8()) && QFileInfo(to).suffix().toLower() != "pdf") { const QString e = L("Snuffle can't write this format. Save a copy as PNG, JPEG, WebP, TIFF or PDF."); if (isVisible()) QMessageBox::information(this, L("Save"), e); return e; }
+    if (!pdf && !QImageWriter::supportedImageFormats().contains(QFileInfo(to).suffix().toLower().toUtf8()) && QFileInfo(to).suffix().toLower() != "pdf") { const QString e = L("Snuffle can't write this format. Save a copy as PNG, JPEG, WebP, TIFF or PDF."); if (isVisible()) tell(this, L("Save"), e); return e; }
     m_saving = true; m_saveBtn->setEnabled(false); info(L("Saving …")); const auto edits = m_edits; const auto marks = m_marks; const auto refs = m_pdf->refs(); const auto values = m_values;
     auto job = QtConcurrent::run([=]() -> QString {
         QTemporaryDir tmp(QFileInfo(to).absolutePath() + "/.snuffle-XXXXXX"); if (!tmp.isValid()) return L("This folder is read-only"); // daneben: Umbenennen ist dann ein einziger Schritt
@@ -458,7 +457,7 @@ QString QuickLook::save(const QString &copy) {
     });
     QFutureWatcher<QString> w; QEventLoop loop; connect(&w, &QFutureWatcher<QString>::finished, &loop, &QEventLoop::quit); w.setFuture(job); if (!job.isFinished()) loop.exec(QEventLoop::ExcludeUserInputEvents);
     const QString e = job.result(); m_saving = false;
-    if (!e.isEmpty()) { info(e); updateTools(); if (isVisible()) QMessageBox::warning(this, L("Could not save"), e); return e; }
+    if (!e.isEmpty()) { info(e); updateTools(); if (isVisible()) tell(this, L("Could not save"), e, true); return e; }
     if (to == from) { m_undo.clear(); m_values = {}; const bool was = editing(); const int at = pdf ? m_pdf->page() : 0; QFileInfo f(from); m_cur.size = f.size(); m_cur.mtime = f.lastModified().toSecsSinceEpoch(); const Entry n = m_cur; show(n); if (was) m_tools->show(); if (at) { auto *once = new QObject(this); connect(m_pdf, &PdfView::opened, once, [this, once, at] { m_pdf->toPage(at); once->deleteLater(); }); } updateTools(); }
     else info(L("Saved as “%1”").arg(QFileInfo(to).fileName()));
     return {};

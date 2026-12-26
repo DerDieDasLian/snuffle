@@ -47,6 +47,7 @@ void Updater::check(bool manual) {
     m_reply = get(m_api);
     connect(m_reply, &QNetworkReply::finished, this, [this, manual, r = m_reply] {
         r->deleteLater();
+        if (manual && r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404) { set(Failed, L("There is no published version yet.")); return; }
         if (r->error() != QNetworkReply::NoError) { if (manual) set(Failed, L("Could not check for updates: %1").arg(r->errorString())); else set(Idle); return; }
         QSettings().setValue("updateChecked", QDateTime::currentSecsSinceEpoch());
         auto o = QJsonDocument::fromJson(r->readAll()).object();

@@ -15,7 +15,7 @@ struct Theme {
     double r(double mac) const { return flat ? qMin(mac, 3.0) : m3 ? mac * 2 : mac; } // Eckenradius
     static QPainterPath cookie(const QRectF &r, int lobes, double depth); // Kreis mit Wellenrand
     static const Theme &get();
-    static void apply(QApplication &app);
+    static void apply(QApplication &app); static void fixFonts();
     static QColor readable(QColor c, bool onDark);
     static QIcon icon(const QString &name, QColor c = {});
     static QPixmap pixmap(const QString &name, int size, qreal dpr, QColor c = {}); // Linien-Icons

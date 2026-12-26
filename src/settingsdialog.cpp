@@ -28,7 +28,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPainter>
 #include <QPointer>
 #include <QPushButton>
@@ -160,8 +159,8 @@ QWidget *SettingsDialog::build(const QString &page, const QString &f) {
         auto *h = new QLabel(L("Settings file")); h->setObjectName("section"); h->setContentsMargins(2, 10, 0, 0); l->addWidget(h); auto *c = new Card; l->addWidget(c);
         auto *w = new QWidget; auto *b = new QHBoxLayout(w); b->setContentsMargins(0, 0, 0, 0); auto *ex = new QPushButton(L("Export …")), *im = new QPushButton(L("Import …")); for (auto *x : {ex, im}) { x->setAutoDefault(false); b->addWidget(x); }
         c->row(L("Save or share your setup"), L("Contains look, behavior and shortcuts. Servers, databases and folders stay private"), w);
-        connect(ex, &QPushButton::clicked, this, [this] { QString p = Chooser::saveAs(this, L("Export settings"), QDir::homePath(), "snuffle.json"); if (p.isEmpty()) return; QSaveFile o(p); if (!o.open(QIODevice::WriteOnly) || o.write(Settings::self()->exportAll()) < 0 || !o.commit()) QMessageBox::warning(this, L("Export settings"), o.errorString()); });
-        connect(im, &QPushButton::clicked, this, [this] { QString p = Chooser::file(this, L("Import settings"), QDir::homePath(), {"JSON", {{0, "*.json"}}}); QFile i(p); if (p.isEmpty()) return; QString e = i.open(QIODevice::ReadOnly) ? Settings::self()->importAll(i.read(1000000)) : i.errorString(); if (!e.isEmpty()) QMessageBox::warning(this, L("Import settings"), e); loadShortcuts(m_act); QMetaObject::invokeMethod(this, &SettingsDialog::rebuild, Qt::QueuedConnection); });
+        connect(ex, &QPushButton::clicked, this, [this] { QString p = Chooser::saveAs(this, L("Export settings"), QDir::homePath(), "snuffle.json"); if (p.isEmpty()) return; QSaveFile o(p); if (!o.open(QIODevice::WriteOnly) || o.write(Settings::self()->exportAll()) < 0 || !o.commit()) tell(this, L("Export settings"), o.errorString(), true); });
+        connect(im, &QPushButton::clicked, this, [this] { QString p = Chooser::file(this, L("Import settings"), QDir::homePath(), {"JSON", {{0, "*.json"}}}); QFile i(p); if (p.isEmpty()) return; QString e = i.open(QIODevice::ReadOnly) ? Settings::self()->importAll(i.read(1000000)) : i.errorString(); if (!e.isEmpty()) tell(this, L("Import settings"), e, true); loadShortcuts(m_act); QMetaObject::invokeMethod(this, &SettingsDialog::rebuild, Qt::QueuedConnection); });
     }
     if (page == "Sidebar" && f.isEmpty()) {
         const int n = QSettings().value("sideHidden").toStringList().size(); auto *c = new Card; l->addSpacing(8); l->addWidget(c); auto *b = new QPushButton(L("Show again")); b->setAutoDefault(false); b->setEnabled(n);
@@ -173,7 +172,7 @@ QWidget *SettingsDialog::build(const QString &page, const QString &f) {
     if (f.isEmpty()) {
         auto *b = new QPushButton(L("Reset this section")); b->setAutoDefault(false); l->addSpacing(8); l->addWidget(b, 0, Qt::AlignRight);
         connect(b, &QPushButton::clicked, this, [this, page] {
-            if (QMessageBox::question(this, L("Reset?"), L("All settings under “%1” go back to their defaults.").arg(L(page))) != QMessageBox::Yes) return;
+            if (!ask(this, L("Reset?"), L("All settings under “%1” go back to their defaults.").arg(L(page)), L("Reset"))) return;
             Settings::self()->resetPage(page);
             if (page == "Keyboard") { QSettings().remove("keys"); loadShortcuts(m_act); }
             QMetaObject::invokeMethod(this, &SettingsDialog::rebuild, Qt::QueuedConnection);
@@ -194,7 +193,7 @@ void SettingsDialog::addKeys(QVBoxLayout *l, const QString &f) {
             QKeySequence k = e->keySequence();
             if (k == a->shortcut()) return;
             for (auto it = m_act.begin(); it != m_act.end() && !k.isEmpty(); ++it) if (it.value() != a && it.value()->shortcuts().contains(k)) {
-                QMessageBox::information(this, L("Shortcut already in use"), L("%1 belongs to “%2”.").arg(k.toString(QKeySequence::NativeText), it.value()->text()));
+                tell(this, L("Shortcut already in use"), L("%1 belongs to “%2”.").arg(k.toString(QKeySequence::NativeText), it.value()->text()));
                 e->setKeySequence(a->shortcut());
                 return;
             }
@@ -208,11 +207,11 @@ void SettingsDialog::addDefault(QVBoxLayout *l) {
     auto row = [&](const QString &name, const QString &hint, bool (*get)(), QString (*set)(bool), bool portal) {
         auto *w = new Switch; w->setChecked(get()); c->row(name, hint, w);
         connect(w, &Switch::toggled, this, [this, w, get, set, portal](bool on) {
-            if (QString e = set(on); !e.isEmpty()) QMessageBox::warning(this, L("That did not work"), e);
+            if (QString e = set(on); !e.isEmpty()) tell(this, L("That did not work"), e, true);
             { QSignalBlocker b(w); w->setChecked(get()); w->update(); }
             if (!portal || w->isChecked() != on) return;
-            QMessageBox m(QMessageBox::Question, L("Apply now?"), L("Apply now?"), QMessageBox::NoButton, this); m.setInformativeText(L("The system service for file dialogs has to restart. This ends running screen sharing. Otherwise the change takes effect the next time you log in."));
-            m.addButton(L("Later"), QMessageBox::RejectRole); auto *y = m.addButton(L("Restart it"), QMessageBox::AcceptRole); m.setDefaultButton(y); m.exec(); if (m.clickedButton() == y) Defaults::restartPortal();
+            Alert m(Alert::Question, L("Apply now?"), L("The system service for file dialogs has to restart. This ends running screen sharing. Otherwise the change takes effect the next time you log in."), this);
+            m.add(L("Later")); m.add(L("Restart it"), true); if (m.run() == 1) Defaults::restartPortal();
         });
     };
     row(L("Open folders with Snuffle"), L("When another app opens a folder"), Defaults::folders, Defaults::setFolders, false);
@@ -226,7 +225,7 @@ void SettingsDialog::addAgent(QVBoxLayout *l) {
     auto row = [&](const QString &name, const QString &text) { auto *b = new QPushButton(L("Copy")); b->setAutoDefault(false); connect(b, &QPushButton::clicked, b, [b, text] { QApplication::clipboard()->setText(text); b->setText(L("Copied")); }); c->row(name, text, b); };
     row(L("Claude Code, in the terminal"), "claude mcp add snuffle -- " + q + " --mcp");
     { auto *b = new QPushButton; b->setAutoDefault(false); auto show = [b] { const bool ok = Agent::skillCurrent(); b->setEnabled(!ok); b->setText(ok ? L("Installed") : QFileInfo::exists(Agent::skillPath()) ? L("Update") : L("Install")); }; show();
-      connect(b, &QPushButton::clicked, this, [this, show] { if (QString e = Agent::installSkill(); !e.isEmpty()) QMessageBox::warning(this, L("That did not work"), e); show(); });
+      connect(b, &QPushButton::clicked, this, [this, show] { if (QString e = Agent::installSkill(); !e.isEmpty()) tell(this, L("That did not work"), e, true); show(); });
       c->row(L("Skill for Claude Code"), L("Teaches the agent when to use Snuffle and how to change databases carefully. Saved in ~/.claude/skills/snuffle"), b); }
     row(L("Other programs"), QString::fromUtf8(QJsonDocument(QJsonObject{{"mcpServers", QJsonObject{{"snuffle", QJsonObject{{"command", exe}, {"args", QJsonArray{"--mcp"}}}}}}}).toJson(QJsonDocument::Compact)));
     head(L("Last actions")); auto *k = new Card; l->addWidget(k);

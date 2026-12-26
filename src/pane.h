@@ -86,7 +86,7 @@ public:
     bool isDb() const { return m_loc.startsWith("db:") || m_loc.startsWith("sqlite:"); }
     FileView *view() const { return m_view; } DirModel *model() const { return m_model; }
     PathBar *pathBar() const { return m_path; } DbView *db() const { return m_db; }
-    const GitInfo &git() const { return m_git; }
+    const GitInfo &git() const { return m_git; } bool gitKnown() const { return m_gitKnown; }
     void refreshGit();
     static bool showHidden;
     void setCompact() { m_compact = true; applyPrefs(); }
@@ -97,6 +97,6 @@ private:
     void load(bool keep); void openCurrent(); void updateFooter(); void applyFilter(const QString &f); void typed(const QString &f); void apply(Entries e, bool keep);
     QString m_loc, m_needle, m_want; QStringList m_back, m_fwd, m_wantSel;
     DirModel *m_model; FileView *m_view; PathBar *m_path; QLabel *m_foot; QStackedWidget *m_stack; DbView *m_db = nullptr; QString m_dbPw;
-    QFileSystemWatcher *m_watch; QWidget *m_strip; QSet<QString> m_open; QString m_jump; QElapsedTimer m_jumpT; QTimer m_reload; Cancel m_cancel; GitInfo m_git; QString m_free;
+    QFileSystemWatcher *m_watch; QWidget *m_strip; QSet<QString> m_open; QString m_jump; QElapsedTimer m_jumpT; QTimer m_reload; Cancel m_cancel; GitInfo m_git; bool m_gitKnown = false; QString m_free;
     bool m_compact = false, m_truncated = false, m_busy = false; int m_gitSeq = 0;
 };

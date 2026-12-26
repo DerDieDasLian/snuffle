@@ -108,7 +108,7 @@ struct PopupFrame : QObject { // runder Rahmen der Liste; per Stylesheet blieben
 Dropdown::Dropdown(QWidget *p) : QComboBox(p) { setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed); }
 void Dropdown::dressPopup(QComboBox *b) {
     if (b->property("dressed").isValid()) return;
-    b->setProperty("dressed", 9); if (!dynamic_cast<DropDelegate *>(b->itemDelegate())) b->setItemDelegate(new DropDelegate(b)); auto *v = b->view(); v->setMouseTracking(true);
+    b->setProperty("dressed", 9); if (!dynamic_cast<DropDelegate *>(b->itemDelegate())) b->setItemDelegate(new DropDelegate(b)); auto *v = b->view(); v->setMouseTracking(true); if (!b->inherits("QFontComboBox")) v->setFont(b->font());
     if (auto *c = v->parentWidget()) { c->setWindowFlag(Qt::FramelessWindowHint); c->setWindowFlag(Qt::NoDropShadowWindowHint); c->setAttribute(Qt::WA_TranslucentBackground); const int m = Theme::get().m3 ? 8 : 5; c->setContentsMargins(m, m, m, m); if (!c->property("framed").toBool()) { c->setProperty("framed", true); c->installEventFilter(new PopupFrame(c)); } }
 }
 bool Dropdown::inCard() const { for (auto *w = parentWidget(); w; w = w->parentWidget()) if (w->objectName() == "card") return true; return false; }

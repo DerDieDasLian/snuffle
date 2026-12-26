@@ -488,7 +488,7 @@ void Pane::load(bool keep) {
     m_reload.stop();
     if (!keep) {
         if (!m_needle.isEmpty()) { m_needle.clear(); emit searchEnded(); }
-        m_truncated = false; m_git = {}; m_free.clear(); m_model->setGit({}); m_view->showDir = m_loc.startsWith("tag:");
+        m_truncated = false; m_git = {}; m_gitKnown = false; m_free.clear(); m_model->setGit({}); m_view->showDir = m_loc.startsWith("tag:");
         m_path->setLoc(m_loc, title());
         if (!m_watch->directories().isEmpty()) m_watch->removePaths(m_watch->directories());
         if (!dir().isEmpty() && !isRemotePath(m_loc)) m_watch->addPath(m_loc);
@@ -547,7 +547,7 @@ void Pane::apply(Entries n, bool keep) {
 void Pane::refreshGit() {
     if (dir().isEmpty()) return;
     int seq = ++m_gitSeq;
-    Git::status(this, m_loc, [this, seq](GitInfo g) { if (seq != m_gitSeq || isDb()) return; m_git = g; m_model->setGit(g.status); updateFooter(); emit gitChanged(); });
+    Git::status(this, m_loc, [this, seq](GitInfo g) { if (seq != m_gitSeq || isDb()) return; m_git = g; m_gitKnown = true; m_model->setGit(g.status); updateFooter(); emit gitChanged(); });
 }
 void Pane::select(const QString &n) {
     int r = m_model->rowOf(n.startsWith('/') ? n : m_loc == "/" ? '/' + n : m_loc + '/' + n);

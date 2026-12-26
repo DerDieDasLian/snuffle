@@ -13,6 +13,8 @@
 - **Dialoge:** Einstellungen und alle anderen Fenster haben jetzt einen Knopf zum Schließen, Esc geht auch. Dialoge, Menüs und die Kürzel-Übersicht sind neu gestaltet.
 - **KI-Agenten dürfen Datenbanken ändern:** Nur in Datenbanken, bei denen du es erlaubst, und Snuffle fragt vor jeder Änderung. Das kannst du lockern oder Änderungen ganz abschalten.
 - **Skill für Agenten:** Ein Klick bringt Claude Code bei, wann und wie es Snuffle nutzt.
+- **Seitenbereich rechts:** Die Git-Leiste erscheint nur in Git-Repositories und die Vorschau nur, wenn etwas ausgewählt ist. In Datenbanken bleibt beides weg.
+- **Committen:** Ein Haken wählt alle geänderten Dateien, ein Klick auf einen Haken gilt für die ganze Auswahl, und ohne Haken committest du alles.
 - **Installation mit einem Befehl:** Er installiert auch die Pakete, die Snuffle braucht. Derselbe Download läuft auf Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE und allem Neueren.
 
 ## 0.6.0

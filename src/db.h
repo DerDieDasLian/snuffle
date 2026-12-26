@@ -29,7 +29,7 @@ DbConfig find(const QString &loc);                    // "db:Name" oder "sqlite:
 QString parse(const QString &text, DbConfig *c, QString *password); // Verbindungs-Link, auch als "psql '…'" oder DATABASE_URL="…"
 QString provider(const QString &host);                // "Neon", "Supabase", … oder leer
 QString tablesSql(const DbConfig &c);
-QString columnsSql(const DbConfig &c, const QString &schema, const QString &table); // name, type, key, default, required
+QString columnsSql(const DbConfig &c, const QString &schema, const QString &table, bool refs = false); // name, type, key, default, required, mit refs auch die Fremdschluessel
 QString quote(const DbConfig &c, QString identifier);
 bool isSqlite(const QString &path);
 bool onlyReads(const QString &sql);                   // beginnt mit SELECT, WITH, SHOW …

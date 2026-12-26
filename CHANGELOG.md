@@ -13,6 +13,8 @@
 - **Dialogs:** settings and all other windows now have a close button, and Esc closes them too. Dialogs, menus and the shortcut overview are redesigned.
 - **AI agents can change databases:** only in databases where you allow it, and Snuffle asks you before each change. You can relax that or turn changes off.
 - **Skill for agents:** one click teaches Claude Code when and how to use Snuffle.
+- **Side panel:** the Git panel only shows up in Git repositories and the preview only when something is selected. In databases both stay hidden.
+- **Committing:** one checkbox ticks all changed files, a click on a checkbox works for the whole selection, and with nothing ticked you commit everything.
 - **One command to install:** it also installs the packages Snuffle needs. The same download runs on Arch, Debian 12, Ubuntu 24.04, Fedora, openSUSE and newer.
 
 ## 0.6.0

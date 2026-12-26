@@ -34,7 +34,6 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
-#include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
 #include <QProcess>
@@ -132,15 +131,11 @@ MainWindow::MainWindow(const QString &start) {
     });
     connect(ops, &Ops::created, this, [this](const QString &p) { m_active->selectLater(p); });
     ops->onConflict = [this](const QString &n, bool *all) {
-        QMessageBox b(QMessageBox::Question, L("Name already exists"), L("“%1” already exists here.").arg(n), QMessageBox::NoButton, this);
-        b.setTextFormat(Qt::PlainText); b.setInformativeText(L("Replacing moves the old version to the trash if the drive has one. Otherwise it is deleted."));
-        auto *both = b.addButton(L("Keep both"), QMessageBox::AcceptRole), *rep = b.addButton(L("Replace"), QMessageBox::DestructiveRole), *skip = b.addButton(L("Skip"), QMessageBox::ActionRole);
-        b.addButton(L("Cancel"), QMessageBox::RejectRole); b.setDefaultButton(static_cast<QPushButton *>(both));
-        b.setCheckBox(new QCheckBox(L("Do this for all others")));
-        b.exec();
-        *all = b.checkBox()->isChecked();
-        auto *k = b.clickedButton();
-        return k == both ? Conflict::KeepBoth : k == rep ? Conflict::Replace : k == skip ? Conflict::Skip : Conflict::Abort;
+        Alert b(Alert::Question, L("“%1” already exists here.").arg(n), L("Replacing moves the old version to the trash if the drive has one. Otherwise it is deleted."), this);
+        b.add(L("Cancel")); b.add(L("Skip")); b.add(L("Replace")); b.add(L("Keep both"), true);
+        auto *rest = new QCheckBox(L("Do this for all others")); b.add(rest);
+        const int k = b.run(); *all = rest->isChecked();
+        return k == 3 ? Conflict::KeepBoth : k == 2 ? Conflict::Replace : k == 1 ? Conflict::Skip : Conflict::Abort;
     };
     ops->onPassword = [this](const QString &a) { return QInputDialog::getText(this, L("Password needed"), L("%1 is encrypted.\nPassword:").arg(a), QLineEdit::Password); };
     auto *rem = Remote::self();
@@ -158,12 +153,7 @@ MainWindow::MainWindow(const QString &start) {
         return true;
     };
     rem->onQuestion = [this](const QString &m, const QStringList &ch) {
-        QMessageBox b(QMessageBox::Question, L("Confirm server"), m, QMessageBox::NoButton, this);
-        b.setTextFormat(Qt::PlainText);
-        QList<QAbstractButton *> l;
-        for (auto &x : ch) l << b.addButton(x, QMessageBox::ActionRole);
-        b.exec();
-        return int(l.indexOf(b.clickedButton()));
+        Alert b(Alert::Question, L("Confirm server"), m, this); for (auto &x : ch) b.add(x); return b.run();
     };
     connect(rem, &Remote::devicesChanged, this, &MainWindow::rebuildSidebar, Qt::QueuedConnection);
 
@@ -240,10 +230,18 @@ void MainWindow::applyPrefs(const QString &k) {
 }
 void MainWindow::quickLook() { if (auto *q = QuickLook::toggle(m_active, this)) connect(q, &QuickLook::openFile, this, &MainWindow::openFile); }
 void MainWindow::showPanel(int w) {
-    m_panel->setVisible(w >= 0);
-    if (w >= 0) m_panel->setCurrentIndex(w);
+    m_want = w; if (w >= 0) m_panel->setCurrentIndex(w);
     m_act["preview"]->setChecked(w == 0); m_act["git"]->setChecked(w == 1);
+    fitPanel();
     if (w == 1) { m_git->setDir(m_active->dir()); m_git->refresh(); } else m_prevTimer.start();
+}
+bool MainWindow::panelVisible() const { return !m_panel->isHidden(); }
+// Die Leiste merkt sich, was eingeschaltet ist, zeigt sich aber nur, wenn sie hier etwas zu zeigen hat
+void MainWindow::fitPanel() {
+    const bool files = !m_active->isDb(), folder = files && !m_active->dir().isEmpty(), known = !folder || m_active->gitKnown(), repo = folder && !m_active->git().root.isEmpty();
+    m_act["preview"]->setEnabled(files); if (known) m_act["git"]->setEnabled(repo);
+    if (m_want == 1 && !known) return; // git antwortet gleich, bis dahin nicht flackern
+    m_panel->setVisible(files && (m_want == 1 ? repo : m_want == 0 && !m_active->selected().isEmpty()));
 }
 SettingsDialog *MainWindow::showSettings(const QString &page) { // page: englischer Name aus settings.cpp
     if (!m_settings) { m_settings = new SettingsDialog(m_act, m_order, this); m_settings->setAttribute(Qt::WA_DeleteOnClose); connect(m_settings, &SettingsDialog::restartWanted, this, &MainWindow::restart); connect(m_settings, &SettingsDialog::sidebarChanged, this, &MainWindow::rebuildSidebar); }
@@ -261,7 +259,7 @@ void MainWindow::hook(Pane *p) {
     connect(p->view()->selectionModel(), &QItemSelectionModel::currentChanged, this, [this, p] { if (p == m_active) m_prevTimer.start(); });
     connect(p, &Pane::loaded, this, [this, p] { if (p == m_active) m_prevTimer.start(); });
     connect(p, &Pane::renameWanted, this, &MainWindow::rename);
-    connect(p, &Pane::gitChanged, this, [this, p] { if (p == m_active && m_act["git"]->isChecked()) m_git->refresh(); });
+    connect(p, &Pane::gitChanged, this, [this, p] { if (p != m_active) return; fitPanel(); if (m_act["git"]->isChecked()) m_git->refresh(); });
     connect(p, &Pane::openFile, this, &MainWindow::openFile);
     connect(p, &Pane::openUri, this, &MainWindow::openLocation);
     connect(p, &Pane::menu, this, &MainWindow::showMenu);
@@ -284,9 +282,10 @@ void MainWindow::refreshUi() {
     m_act["up"]->setEnabled(!m_active->dir().isEmpty() && m_active->loc() != "/"); m_act["mkdir"]->setEnabled(!m_active->dir().isEmpty());
     m_search->setEnabled(!m_active->dir().isEmpty());
     m_side->viewport()->update();
-    if (m_act["git"]->isChecked()) m_git->setDir(m_active->dir());
+    fitPanel(); if (m_act["git"]->isChecked()) m_git->setDir(m_active->dir());
 }
 void MainWindow::updatePreview() {
+    fitPanel();
     if (!m_act["preview"]->isChecked()) return;
     auto s = m_active->selected();
     qint64 size = 0;
@@ -311,9 +310,9 @@ void MainWindow::buildActions() {
     add("search", L("Search in subfolders"), {K("Ctrl+F")}, [this] { m_bar->show(); m_search->show(); m_search->setFocus(); m_search->selectAll(); }, "search");
     add("sidefocus", L("Go to sidebar"), {K("Ctrl+E")}, [this] { m_sideWrap->show(); m_lightsB->hide(); m_side->setFocus(); });
     add("split", L("Split view"), {K("Ctrl+T")}, [this] { setSplit(m_b->isHidden()); }, "split")->setCheckable(true);
-    add("preview", L("Preview"), {K("Ctrl+P")}, [this] { showPanel(m_panel->isHidden() || m_panel->currentIndex() != 0 ? 0 : -1); }, "preview")->setCheckable(true);
+    add("preview", L("Preview"), {K("Ctrl+P")}, [this] { showPanel(m_want == 0 ? -1 : 0); }, "preview")->setCheckable(true);
     add("quicklook", L("Quick Look"), {K("Ctrl+Y")}, [this] { quickLook(); }, "eye");
-    add("git", L("Git panel"), {K("Ctrl+G")}, [this] { showPanel(m_panel->isHidden() || m_panel->currentIndex() != 1 ? 1 : -1); }, "git")->setCheckable(true);
+    add("git", L("Git panel"), {K("Ctrl+G")}, [this] { showPanel(m_want == 1 ? -1 : 1); }, "git")->setCheckable(true);
     add("sidebar", L("Show or hide sidebar"), {K("Ctrl+B")}, [this] { m_sideWrap->setVisible(m_sideWrap->isHidden()); applyPrefs("start"); });
     add("hidden", L("Hidden files"), {K("Ctrl+H")}, [] { Settings::self()->set("hidden", !cfgB("hidden")); }, "eye")->setCheckable(true);
     add("refresh", L("Reload"), {K("Ctrl+R")}, [this] { m_active->reload(); });
@@ -503,7 +502,7 @@ void MainWindow::sideMenu(QPoint p) {
         m.addAction(L("Remove from list"), [this, c] { auto all = Db::load(); all.removeIf([&](auto &x) { return x.name == c.name; }); Db::save(all); Db::forget(c); rebuildSidebar(); });
     }
     else if (l == trashDir()) m.addAction(L("Empty trash …"), [this] {
-        if (QMessageBox::question(this, L("Empty the trash?"), L("All items in the trash are deleted permanently.")) != QMessageBox::Yes) return;
+        if (!ask(this, L("Empty the trash?"), L("All items in the trash are deleted permanently."), L("Empty trash"), true)) return;
         Ops::self()->start(L("Empty trash"), [](Job &j) { if (QProcess::execute("gio", {"trash", "--empty"}) != 0) j.fail(L("Trash"), L("Emptying failed")); });
     });
     else if (l.startsWith('/')) {
@@ -622,18 +621,13 @@ void MainWindow::trash() {
     auto l = m_active->selectedPaths();
     if (l.isEmpty()) return;
     if (m_active->dir() == trashDir()) { removeForever(); return; }
-    if (cfgB("confirmTrash") && QMessageBox::question(this, L("Move to trash?"), l.size() == 1 ? L("Move “%1” to the trash?").arg(l[0].section('/', -1)) : L("Move %1 items to the trash?").arg(l.size()), QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes) return;
+    if (cfgB("confirmTrash") && !ask(this, L("Move to trash?"), l.size() == 1 ? L("Move “%1” to the trash?").arg(l[0].section('/', -1)) : L("Move %1 items to the trash?").arg(l.size()), L("Move to trash"), false, true)) return;
     Ops::self()->trash(l);
 }
 void MainWindow::removeForever() {
     auto l = m_active->selectedPaths();
     if (l.isEmpty()) return;
-    QMessageBox b(QMessageBox::Warning, L("Delete permanently?"), l.size() == 1 ? L("Delete “%1” permanently?").arg(l[0].section('/', -1)) : L("Delete %1 items permanently?").arg(l.size()), QMessageBox::Cancel, this);
-    b.setTextFormat(Qt::PlainText); b.setInformativeText(L("This cannot be undone."));
-    auto *d = b.addButton(L("Delete"), QMessageBox::DestructiveRole);
-    b.setDefaultButton(QMessageBox::Cancel);
-    b.exec();
-    if (b.clickedButton() == d) Ops::self()->remove(l);
+    if (ask(this, l.size() == 1 ? L("Delete “%1” permanently?").arg(l[0].section('/', -1)) : L("Delete %1 items permanently?").arg(l.size()), L("This cannot be undone."), L("Delete"), true)) Ops::self()->remove(l);
 }
 void MainWindow::toggleTag(const QString &t) {
     auto s = m_active->selected();
@@ -744,20 +738,16 @@ void MainWindow::help() {
     group(L("More")); acts({"terminal", "server", "db", "settings", "help", "quit"}); col->addStretch();
     d.exec();
 }
-void MainWindow::error(const QString &t, const QString &x) {
-    QMessageBox b(QMessageBox::Warning, t, t, QMessageBox::Ok, this);
-    b.setTextFormat(Qt::PlainText); b.setInformativeText(x);
-    b.exec();
-}
+void MainWindow::error(const QString &t, const QString &x) { tell(this, t, x, true); }
 void MainWindow::closeEvent(QCloseEvent *e) {
     if (!QuickLook::mayQuit()) { e->ignore(); return; }
     if (!Ops::self()->active().isEmpty()) {
-        if (QMessageBox::question(this, L("Still working"), L("Something is still running. Cancel it and quit Snuffle?")) != QMessageBox::Yes) { e->ignore(); return; }
+        if (!ask(this, L("Still working"), L("Something is still running. Cancel it and quit Snuffle?"), L("Quit"), true)) { e->ignore(); return; }
         Ops::self()->cancelAndWait();
     }
     QSettings s;
     s.setValue("geometry", saveGeometry()); s.setValue("sideState", m_outer->saveState()); s.setValue("panelState", findChild<QSplitter *>("body")->saveState());
-    s.setValue("split", !m_b->isHidden()); s.setValue("panel", m_panel->isHidden() ? -1 : m_panel->currentIndex()); s.setValue("sidebar", !m_sideWrap->isHidden());
+    s.setValue("split", !m_b->isHidden()); s.setValue("panel", m_want); s.setValue("sidebar", !m_sideWrap->isHidden());
     if (!m_a->dir().isEmpty()) s.setValue("first", m_a->dir());
     if (!m_b->dir().isEmpty()) s.setValue("second", m_b->dir());
     s.sync();

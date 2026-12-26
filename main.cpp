@@ -12,7 +12,6 @@
 #include <QSettings>
 #include <QInputDialog>
 #include <QLibraryInfo>
-#include <QMessageBox>
 #include <QProcess>
 #include <QTranslator>
 #include <QTimer>
@@ -23,9 +22,7 @@
 static int askpass(const QString &q) {
     Theme::apply(*qApp);
     if (q.contains("yes/no")) {
-        QMessageBox b(QMessageBox::Question, L("Confirm server"), L("Unknown server")); b.setTextFormat(Qt::PlainText); b.setInformativeText(q);
-        b.addButton(L("Trust"), QMessageBox::AcceptRole); b.addButton(L("Cancel"), QMessageBox::RejectRole); b.exec();
-        std::puts(b.buttonRole(b.clickedButton()) == QMessageBox::AcceptRole ? "yes" : "no");
+        std::puts(ask(nullptr, L("Unknown server"), q, L("Trust")) ? "yes" : "no");
         return 0;
     }
     bool ok, user = q.startsWith("Username");

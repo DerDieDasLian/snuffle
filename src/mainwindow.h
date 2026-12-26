@@ -23,6 +23,7 @@ public:
     class SettingsDialog *showSettings(const QString &page = {});
     void quickLook();
     void showPanel(int which); // 0 Vorschau, 1 Git, -1 zu
+    bool panelVisible() const;
     void setSplit(bool on);
     QAction *action(const QString &id) const { return m_act.value(id); }
 protected:
@@ -36,10 +37,10 @@ private:
     void sideOpen(QListWidgetItem *i); void copyToClipboard(bool cut); void paste(); void newFolder(); void rename();
     void toggleTag(const QString &t); void toOther(bool move); void addServer(); void addDb(const struct DbConfig &old);
     void addDb(); void help();
-    void removeForever(); void terminal(); void error(const QString &title, const QString &text); void trash();
+    void fitPanel(); void removeForever(); void terminal(); void error(const QString &title, const QString &text); void trash();
     void saveList(const char *key, const QStringList &l) const;
     QAction *add(const QString &id, const QString &text, const QList<QKeySequence> &keys, std::function<void()> fn, const QString &icon = {});
     Pane *m_a, *m_b, *m_active = nullptr; Preview *m_preview; QListWidget *m_side; QSplitter *m_split, *m_outer;
     QLabel *m_title, *m_jobText; QLineEdit *m_search; QWidget *m_jobs, *m_bar; QProgressBar *m_prog;
-    QMap<QString, QAction *> m_act; QStringList m_order, m_repos; QMap<QString, QString> m_icons; QMap<QString, QToolButton *> m_tb; GitPanel *m_git; QStackedWidget *m_panel; QList<QWidget *> m_pills; QAction *m_lens = nullptr; QToolButton *m_nav[2], *m_agentBtn; QTimer m_agentTimer; QWidget *m_sideWrap, *m_lightsA, *m_lightsB, *m_lightsR; QToolButton *m_jobStop; QPointer<class SettingsDialog> m_settings; bool m_frameless, m_hideUpdate = false; QWidget *m_upd; QLabel *m_updText; QPushButton *m_updBtn; QTimer m_prevTimer, m_searchTimer, m_jobTimer;
+    QMap<QString, QAction *> m_act; QStringList m_order, m_repos; QMap<QString, QString> m_icons; QMap<QString, QToolButton *> m_tb; GitPanel *m_git; QStackedWidget *m_panel; QList<QWidget *> m_pills; QAction *m_lens = nullptr; QToolButton *m_nav[2], *m_agentBtn; QTimer m_agentTimer; QWidget *m_sideWrap, *m_lightsA, *m_lightsB, *m_lightsR; QToolButton *m_jobStop; QPointer<class SettingsDialog> m_settings; int m_want = -1; bool m_frameless, m_hideUpdate = false; QWidget *m_upd; QLabel *m_updText; QPushButton *m_updBtn; QTimer m_prevTimer, m_searchTimer, m_jobTimer;
 };

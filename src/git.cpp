@@ -91,6 +91,8 @@ RepoState load(const QString &root, int logCount) {
         if ((f.x == 'R' || f.x == 'C') && i + 1 < parts.size()) f.from = QFile::decodeName(parts[++i]);
         r.files << f;
     }
+    // Git nennt Vorgemerktes zuerst: ohne feste Reihenfolge wuerden Zeilen beim Anhaken springen
+    std::sort(r.files.begin(), r.files.end(), [](auto &a, auto &b) { return a.path < b.path; });
     for (auto &l : read(root, {"for-each-ref", "--sort=-committerdate", "--format=%(refname)%00%(refname:short)%00%(upstream:short)%00%(upstream:track,nobracket)%00%(committerdate:unix)%00%(HEAD)%00%(symref)", "refs/heads", "refs/remotes"}).split('\n')) {
         auto f = l.split('\0');
         if (f.size() < 7 || !f[6].isEmpty()) continue; // origin/HEAD ueberspringen

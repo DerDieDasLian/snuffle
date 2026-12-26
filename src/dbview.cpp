@@ -1,4 +1,5 @@
 #include "i18n.h"
+#include "dialogs.h"
 #include "dbview.h"
 #include "settings.h"
 #include "theme.h"
@@ -16,7 +17,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
@@ -96,7 +96,7 @@ DbView::DbView(QWidget *p) : QWidget(p) {
     auto *l = new QVBoxLayout(this); l->setContentsMargins(0, 0, 0, 0); l->addWidget(sp);
 
     connect(m_w, &DbWorker::opened, this, [this](QString err, bool need, QString note) {
-        if (err.isEmpty()) { m_status->setText(L("Connected")); loadTables(); if (!note.isEmpty()) QMessageBox::information(this, m_cfg.name, note); return; }
+        if (err.isEmpty()) { m_status->setText(L("Connected")); loadTables(); if (!note.isEmpty()) tell(this, m_cfg.name, note); return; }
         m_status->setText(err);
         if (!need) return;
         bool ok;
@@ -140,7 +140,7 @@ DbView::DbView(QWidget *p) : QWidget(p) {
         QList<int> rows; for (auto &i : m_view->selectionModel()->selectedIndexes()) if (!rows.contains(i.row())) rows << i.row();
         if (rows.isEmpty()) { m_status->setText(L("Select the rows first.")); return; }
         if (!wantWrite()) return;
-        if (QMessageBox::question(this, L("Delete rows?"), L("%1 rows are deleted from “%2”. This cannot be undone.").arg(rows.size()).arg(m_plain)) == QMessageBox::Yes) deleteRows(rows);
+        if (ask(this, L("Delete rows?"), L("%1 rows are deleted from “%2”. This cannot be undone.").arg(rows.size()).arg(m_plain), L("Delete"), true)) deleteRows(rows);
     });
     connect(m_view, &QTableView::doubleClicked, this, [this](const QModelIndex &i) {
         if (m_table.isEmpty() || (m_model->flags(i) & Qt::ItemIsEditable)) return;
@@ -206,7 +206,7 @@ bool DbView::canEdit() const { return !m_table.isEmpty() && std::any_of(m_cols.b
 void DbView::allowWriting(bool on) { QMetaObject::invokeMethod(m_w, [on, this] { m_w->setWritable(on); }); }
 bool DbView::wantWrite() {
     if (m_canWrite) return true;
-    if (QMessageBox::question(this, L("Allow writing?"), L("You can then change and delete data in “%1”. This cannot be undone.").arg(m_cfg.name)) != QMessageBox::Yes) return false;
+    if (!ask(this, L("Allow writing?"), L("You can then change and delete data in “%1”. Changes cannot be undone.").arg(m_cfg.name), L("Allow writing"))) return false;
     allowWriting(true);
     return true; // der Arbeiter fuehrt alles der Reihe nach aus
 }

@@ -20,7 +20,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QMimeDatabase>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -161,7 +160,7 @@ void Chooser::accept() {
         if (f.isDir()) { m_name->clear(); m_pane->go(full); return; }
         if (!QFileInfo(f.absolutePath()).isDir()) { say(L("The folder “%1” does not exist.").arg(f.absolutePath())); return; }
         if (f.exists() ? !f.isWritable() : !QFileInfo(f.absolutePath()).isWritable()) { say(L("You are not allowed to save here.")); return; }
-        if (f.exists()) { QMessageBox b(QMessageBox::Warning, L("Replace?"), L("Replace “%1”?").arg(f.fileName()), QMessageBox::Cancel, this); b.setTextFormat(Qt::PlainText); b.setInformativeText(L("A file with this name already exists. Its content will be lost.")); auto *y = b.addButton(L("Replace"), QMessageBox::DestructiveRole); b.setDefaultButton(QMessageBox::Cancel); b.exec(); if (b.clickedButton() != y) return; }
+        if (f.exists() && !ask(this, L("Replace “%1”?").arg(f.fileName()), L("A file with this name already exists. Its content will be lost."), L("Replace"), true)) return;
         out << full;
     } else {
         out = picked();

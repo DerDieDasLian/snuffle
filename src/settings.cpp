@@ -141,8 +141,8 @@ const QList<Pref> &Settings::prefs() {
         {"openSqlite", "Databases", "Files", "When opening SQLite files", P::Choice, "here", 0, 0, "", {{"here", "Show the tables"}, {"app", "Open with an app"}}},
         {"dbTables", "Databases", "Tables", "Show list of tables", P::Bool, true},
         {"dbNumbers", "Databases", "Tables", "Show row numbers", P::Bool, true},
-        {"dbSql", "Databases", "SQL", "Show SQL field", P::Bool, true},
         {"dbPage", "Databases", "Tables", "Rows per page", P::Int, 200, 10, 5000},
+        {"dbSql", "Databases", "SQL", "Show SQL field", P::Bool, true},
         {"dbMax", "Databases", "SQL", "Load at most", P::Int, 5000, 100, 200000, " rows"},
         {"dbTimeout", "Databases", "Connection", "Connection timeout", P::Int, 8, 2, 120, " s"},
         // KI-Agenten

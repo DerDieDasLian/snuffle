@@ -62,7 +62,23 @@
 
 <section class="lead">
   <h2>[[Opens before you miss it||Offen, bevor du wartest]]</h2>
-  <p>[[Snuffle is written in C++ and starts in about 55 ms on my desktop. A folder with 100,000 files is ready in about 0.2 seconds. Anything slow, like a network drive or a big copy, runs in the background, so the window stays usable.||Snuffle ist in C++ geschrieben und startet auf meinem PC in rund 55 ms. Ein Ordner mit 100.000 Dateien ist in etwa 0,2 Sekunden da. Alles Langsame, zum Beispiel Netzlaufwerke oder große Kopien, läuft im Hintergrund, und das Fenster bleibt bedienbar.]] <a href="https://github.com/DerDieDasLian/snuffle#numbers">[[How this was measured||So wurde gemessen]]</a></p>
+  <p>[[Snuffle is written in C++ and shows its window in 76 ms on my desktop. A folder with 100,000 files is ready in a quarter of a second. Anything slow, like a network drive or a big copy, runs in the background, so the window stays usable.||Snuffle ist in C++ geschrieben und zeigt sein Fenster auf meinem PC nach 76 ms. Ein Ordner mit 100.000 Dateien ist nach einer Viertelsekunde fertig. Alles Langsame, zum Beispiel Netzlaufwerke oder große Kopien, läuft im Hintergrund, und das Fenster bleibt bedienbar.]]</p>
+</section>
+
+<section id="speed" class="speed">
+  <table>
+    <caption>[[Time to open a folder with 100,000 files, less is better||Zeit, bis ein Ordner mit 100.000 Dateien fertig geöffnet ist, weniger ist besser]]</caption>
+    <thead><tr><th scope="col">[[Program||Programm]]</th><th scope="col">[[100,000 files||100.000 Dateien]]</th><th scope="col">Start</th><th scope="col">[[Memory||Speicher]]</th></tr></thead>
+    <tbody>
+      <tr class="me"><th scope="row">Snuffle</th><td class="took"><i style="--p:0.030"></i><b>[[0.25||0,25]] s</b></td><td>76 ms</td><td>29 MB</td></tr>
+      <tr><th scope="row">Dolphin</th><td class="took"><i style="--p:0.118"></i><b>[[0.98||0,98]] s</b></td><td>100 ms</td><td>46 MB</td></tr>
+      <tr><th scope="row">Nautilus</th><td class="took"><i style="--p:0.205"></i><b>[[1.7||1,7]] s</b></td><td>292 ms</td><td>95 MB</td></tr>
+      <tr><th scope="row">PCManFM-Qt</th><td class="took"><i style="--p:0.217"></i><b>[[1.8||1,8]] s</b></td><td>48 ms</td><td>20 MB</td></tr>
+      <tr><th scope="row">Thunar</th><td class="took"><i style="--p:0.663"></i><b>[[5.5||5,5]] s</b></td><td>163 ms</td><td>32 MB</td></tr>
+      <tr><th scope="row">Nemo</th><td class="took"><i style="--p:1.000"></i><b>[[8.3||8,3]] s</b></td><td>295 ms</td><td>38 MB</td></tr>
+    </tbody>
+  </table>
+  <p>[[PCManFM-Qt starts faster and needs less memory in an empty folder, so that one goes to them. Measured on 26 December 2026 with current versions on one computer. Start and memory are for an empty folder.||PCManFM-Qt startet schneller und braucht in einem leeren Ordner weniger Speicher, der Punkt geht also an sie. Gemessen am 26. Dezember 2026 mit aktuellen Versionen auf einem Computer. Start und Speicher gelten für einen leeren Ordner.]] <a href="https://github.com/DerDieDasLian/snuffle#numbers">[[How this was measured||So wurde gemessen]]</a></p>
 </section>
 
 <section id="try" class="try">

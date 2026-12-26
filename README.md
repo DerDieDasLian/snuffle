@@ -15,7 +15,7 @@ Snuffle sniffs out your files, repos, servers and databases, all in one small na
 
 ## Why Snuffle
 
-- **It opens right away.** About 55 ms to start, about 61 MB of memory, and a folder with 100,000 files loads in about 0.2 seconds. [How this was measured](#numbers).
+- **It opens right away.** The window is there in 76 ms, and a folder with 100,000 files is ready in 0.25 seconds. [Compared with Dolphin, Nautilus and others](#numbers).
 - **It looks like Finder, on Linux.** Unfolding folders, path bar, coloured tags, light and dark. One clean list view instead of five half-used ones.
 - **Or not like Finder at all.** “Flat” has its own colours, line icons and window buttons on the right. “Expressive” follows Material 3, with round shapes and colours made from your accent.
 - **Look inside with the space bar.** Pictures, videos, music, PDFs and text open in Quick Look. Press `E` to draw, highlight, crop, fill in forms or rearrange PDF pages. [Limits](#quick-look).
@@ -144,13 +144,26 @@ Saving replaces the file and moves the old version to the trash. If there is no 
 
 ## Numbers
 
-Measured with version 0.7.0 on a 16-thread desktop with Btrfs and warm caches, without a visible window (Qt's offscreen mode). Memory is resident memory after start in an empty folder. Your numbers will differ.
+Snuffle 0.7.0 next to other file managers, measured on 26 December 2026. The best value in each column is bold.
 
-| | |
-| --- | --- |
-| Start | 50 to 56 ms |
-| Memory | 61 MB, or 95 MB with 100,000 files open |
-| Load and sort 100,000 files | about 160 ms (version 0.1) |
+| | Start | Memory | Open 100,000 files | Memory with 100,000 files |
+| --- | ---: | ---: | ---: | ---: |
+| **Snuffle 0.7.0** | 76 ms | 29 MB | **0.25 s** | **64 MB** |
+| Dolphin 26.12.0 | 100 ms | 46 MB | 0.98 s | 161 MB |
+| Nautilus 51.2 | 292 ms | 95 MB | 1.7 s | 272 MB |
+| PCManFM-Qt 2.5.0 | **48 ms** | **20 MB** | 1.8 s | 431 MB |
+| Thunar 4.20.11 | 163 ms | 32 MB | 5.5 s | 341 MB |
+| Nemo 6.8.7 | 295 ms | 38 MB | 8.3 s | 462 MB |
+
+How this was measured:
+
+- **Computer:** Intel Core i5-13400F, 32 GB of memory, GeForce RTX 4060 Ti, Arch-based Linux 7.3.9, Qt 6.12.1, GTK 4.24.2. Every program ran with fresh settings in its own session on an invisible Wayland desktop (Weston).
+- **Start:** from the command to the first drawn frame, in an empty folder. Median of 20 starts, with files already cached by the system.
+- **Open 100,000 files:** from the command until the program needed no more processor time. Programs may show the first files earlier. Median of 4 runs with empty files on a RAM disk. The others have an icon and a list view, so I measured both and used the faster one. Snuffle only has a list.
+- **Memory:** proportional set size (PSS), which splits shared libraries between the programs that use them. System monitors often show more. For Snuffle that is 67 MB resident memory (RSS) in an empty folder.
+- **What it leaves out:** a first start after booting, slow disks, network folders and previews. Other computers and versions will give other numbers.
+
+The script is [tests/compare.py](tests/compare.py), so you can check this yourself.
 
 ## License
 
