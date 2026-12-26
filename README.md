@@ -24,7 +24,7 @@ Snuffle sniffs out your files, repos, servers and databases, all in one small na
 - **Or not like Finder at all.** “Flat” has its own colours, line icons and window buttons on the right. “Expressive” follows Material 3, with round shapes and colours made from your accent.
 - **Look inside with the space bar.** Pictures, videos, music, PDFs and text open in Quick Look. Press `E` to draw, highlight, crop, fill in forms or rearrange PDF pages. [Limits](#quick-look).
 - **Two folders, no mouse needed.** Split view is one key away (`Ctrl+T`), and every action has a key you can change.
-- **Git where your files are.** Clone or create repositories, publish them to GitHub, see changes in the list, switch branches, fetch, pull, push, merge and solve conflicts without leaving the folder.
+- **Git where your files are.** Clone or create repositories, publish them to GitHub, see what changed line by line, switch branches, fetch, pull, push, merge and solve conflicts without leaving the folder. Commit single parts of a file, discard changes, undo or change commits, and set unfinished work aside.
 - **Servers feel like folders.** SFTP, FTP and Windows shares open in the same list.
 - **Databases included.** PostgreSQL, MySQL, MariaDB and SQLite files. Paste a connection link from Neon, Supabase or similar, browse tables, edit rows or run SQL. Connections are read-only until you allow writing.
 - **A file chooser for your other apps.** Make Snuffle the default, and apps that use the desktop portal open and save files through its small chooser window. [Details](#use-it-as-your-default).

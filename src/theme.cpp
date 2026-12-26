@@ -241,7 +241,7 @@ QTreeView QLineEdit{border-radius:3px;padding:0 3px;border:1px solid @tint}
 #previewpane,#gitpanel{background:@bg;border-left:1px solid @line}
 QSplitter > #sidewrap,QSplitter #previewpane,QSplitter #gitpanel{border:none}
 #previewname{font-weight:700;font-size:@bigpt}
-QPlainTextEdit#qltext{background:@bg;color:@text;border:none} #quicklook{background:@bar}
+#diffview{background:@bg} QPushButton#side{padding:2px 10px} QPushButton#side:checked{background:@accent;color:@onacc} QPlainTextEdit#qltext{background:@bg;color:@text;border:none} #quicklook{background:@bar}
 #dim{color:@dim;font-size:@smallpt}
 #banner{background:@field;border:1px solid @line;border-radius:8px}
 QTreeView#files,QTableView,QListWidget{background:@bg;border:none;outline:0}
@@ -295,7 +295,7 @@ QHeaderView::section{border:none} QSplitter::handle{background:@bar} QSplitter::
 #card{background:@alt;border:none;border-radius:22px} #cardline{background:@bar;min-height:2px;max-height:2px} #banner{border:none;border-radius:18px}
 QMenu{background:@field;border:1px solid @line;border-radius:18px;padding:7px} QMenu::item{border-radius:11px;padding:7px 28px 7px 14px}
 QListWidget#plain{background:transparent} QListWidget#plain::item{border-radius:15px;padding:6px 9px}
-QTabBar::tab{border:none;border-radius:14px;padding:6px 13px;margin-right:3px} QTabBar::tab:first,QTabBar::tab:last{border-radius:14px} QTabBar::tab:selected{background:@sel;color:@seltext}
+QTabBar::tab{border:none;border-radius:14px;padding:6px 13px;margin-right:3px} #gitpanel QTabBar::tab{padding:6px 7px;margin-right:2px} #gitpanel QPushButton,#diffview QPushButton{border-radius:15px} #diffview QPushButton#side{padding:3px 11px;border-radius:9px} QTabBar::tab:first,QTabBar::tab:last{border-radius:14px} QTabBar::tab:selected{background:@sel;color:@seltext}
 QMenu::item:selected,QListWidget#plain::item:selected,QListWidget#plain::item:selected:active{background:@sel;color:@seltext}
 QComboBox QAbstractItemView,QTableView{selection-background-color:@sel;selection-color:@seltext} QComboBox::drop-down{height:24px;width:24px;border-radius:12px;background:@sel}
 #key{border:none;border-radius:8px;padding:3px 9px} #code{border:none;border-radius:16px} QToolTip{background:@field;border:none}

@@ -31,6 +31,7 @@
 #include "../src/dbview.h"
 #include "../src/preview.h"
 #include "../src/remote.h"
+#include "../src/diffview.h"
 #include "../src/gitpanel.h"
 #include "../src/i18n.h"
 #include "../src/settings.h"
@@ -51,6 +52,7 @@
 #include <QtTest>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QTabBar>
 #include <QAction>
@@ -336,6 +338,176 @@ private slots:
         // Neuer Branch: erster Push legt ihn auf dem Server an. Unbekannter Server haengt nicht.
         p.createBranch("neu"); idle(); QCOMPARE(p.state().upstream, ""); p.push(); idle(); QCOMPARE(p.state().upstream, "origin/neu");
         failed.clear(); g("b", {"remote", "set-url", "origin", r + "/weg"}); p.fetch(); idle(); QVERIFY(failed.startsWith("Fetch"));
+        qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
+    }
+    // Aenderungen ansehen, verwerfen, rueckgaengig machen, letzten Commit aendern, beiseitelegen
+    void gitChanges() {
+        put(QDir::homePath() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n[init]\ndefaultBranch=main\n[diff]\nnoprefix=true\nexternal=/bin/false\n[color]\nui=always\n[log]\nshowSignature=true\n"); qputenv("GIT_CONFIG_GLOBAL", (QDir::homePath() + "/.gitconfig").toUtf8());
+        auto g = [&](const QString &d, QStringList a) { QProcess p; p.start("git", QStringList{"-c", "color.ui=false", "-C", r + '/' + d} + a); p.waitForFinished(); if (p.exitCode()) qWarning() << a << p.readAllStandardError(); return QString::fromUtf8(p.readAllStandardOutput()).trimmed(); };
+        const QString q = r + "/q"; auto all = [&](const QString &x) { g("q", {"add", "-A"}); g("q", {"commit", "-qm", x}); };
+        auto file = [](const Diff &d, const QString &n) { for (auto &f : d.files) if (f.path == n) return f; return DiffFile{}; };
+        auto lines = [](const DiffFile &f, char k) { QStringList l; for (auto &x : f.lines) if (x.kind == k) l << x.text; return l; };
+        g("", {"init", "-q", "q"}); const QString odd = "ä \"b\"\t\\c -- x.txt";
+        // Noch gar kein Commit
+        put(q + "/a.txt", "eins\nzwei\ndrei\n"); g("q", {"add", "a.txt"}); put(q + "/neu.txt", "1\n"); Diff d = Git::diffWork(q, {"."}); QCOMPARE(d.files.size(), 2); QCOMPARE(file(d, "a.txt").add, 3); QCOMPARE(file(d, "neu.txt").what, 'A');
+        put(q + '/' + odd, "alt\n"); put(q + "/weg.txt", "x\n"); put(q + "/um.txt", QByteArray("lang genug\n").repeated(9)); put(q + "/bild.bin", QByteArray("\0\1\2", 3)); put(q + "/sql", "-- a\n-- b\n"); put(q + "/crlf", "a\r\nb\r\n"); all("eins");
+        // Alle Arten von Aenderungen, auch Zeilen, die wie Kopfzeilen aussehen
+        put(q + "/a.txt", "eins\nzwo\ndrei\nvier"); put(q + '/' + odd, "neu\n"); QFile::remove(q + "/weg.txt"); g("q", {"mv", "um.txt", "umbenannt.txt"}); put(q + "/bild.bin", QByteArray("\0\2", 2)); put(q + "/sql", "-- b\n++ c\n"); put(q + "/crlf", "a\r\nc\r\n"); put(q + "/unter/-x", "minus\n"); put(q + "/unter/leer", "");
+        d = Git::diffWork(q, {"."}); QVERIFY(d.ok && !d.cut); QCOMPARE(d.files.size(), 9);
+        auto f = file(d, "a.txt"); QCOMPARE(lines(f, '-'), QStringList{"zwei"}); QCOMPARE(lines(f, '+'), (QStringList{"zwo", "vier"})); QCOMPARE(lines(f, '!').size(), 1);
+        for (auto &x : f.lines) if (x.text == "vier") { QCOMPARE(x.b, 4); QCOMPARE(x.a, 0); }
+        f = file(d, odd); QCOMPARE(lines(f, '-'), QStringList{"alt"}); QCOMPARE(lines(f, '+'), QStringList{"neu"}); QCOMPARE(file(d, "weg.txt").what, 'D'); QCOMPARE(file(d, "umbenannt.txt").from, "um.txt"); QVERIFY(file(d, "bild.bin").binary);
+        f = file(d, "sql"); QCOMPARE(lines(f, '-'), QStringList{"-- a"}); QCOMPARE(lines(f, '+'), QStringList{"++ c"}); QCOMPARE(lines(file(d, "crlf"), '+'), QStringList{"c"}); QCOMPARE(lines(file(d, "unter/-x"), '+'), QStringList{"minus"}); QCOMPARE(file(d, "unter/leer").what, 'A');
+        put(q + "/crlf", "a\nb\r\n"); QCOMPARE(lines(file(Git::diffWork(q, {"crlf"}), "crlf"), '-').value(0), "a" + QString(QChar(0x240d)));
+        // Nur der geaenderte Teil einer Zeile ist markiert
+        { auto l = Git::parseDiff("diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-let farbe = rot;\n+let farbe = blau;\n", 100).value(0).lines; QCOMPARE(l.size(), 3); QCOMPARE(l[1].text.mid(l[1].mark, l[1].end - l[1].mark), "rot"); QCOMPARE(l[2].text.mid(l[2].mark, l[2].end - l[2].mark), "blau"); }
+        // Sehr viel auf einmal wird abgeschnitten, nicht verschluckt
+        put(q + "/gross", QByteArray("zeile\n").repeated(30000)); d = Git::diffWork(q, {"gross"}); QVERIFY(d.cut); QCOMPARE(d.files.value(0).lines.size(), 20001); QFile::remove(q + "/gross");
+        // Verwerfen: Abbrechen tut nichts, sonst letzter Commit und die alte Fassung im Papierkorb
+        GitPanel p; QString asked, text, failed; int answer = -1; p.ask = [&](auto t, auto x, auto) { asked = t; text = x; return answer; }; p.fail = [&](auto t, auto x) { failed = t + x; };
+        auto idle = [&] { QTest::qWait(60); QTRY_VERIFY(!p.busy()); QTest::qWait(60); QTRY_VERIFY(!p.busy()); };
+        p.setDir(q); idle(); p.discard({"a.txt"}); QTRY_VERIFY(asked.contains("a.txt")); idle(); QVERIFY(get(q + "/a.txt").contains("zwo"));
+        auto trashed = [&](const QByteArray &x) { for (const QString &base : {QDir::homePath() + "/.local/share/Trash", qEnvironmentVariable("XDG_DATA_HOME") + "/Trash", q + "/../.Trash-" + QString::number(getuid()), QString("/tmp/.Trash-%1").arg(getuid())}) for (auto &i : QDir(base + "/files").entryInfoList(QDir::Files)) if (get(i.filePath()) == x) return true; return false; };
+        answer = 0; g("q", {"add", "a.txt"}); p.discard({"a.txt", odd, "umbenannt.txt", "um.txt", "unter/", "weg.txt"}); idle(); QTRY_COMPARE(get(q + "/a.txt"), "eins\nzwei\ndrei\n"); idle(); QCOMPARE(get(q + '/' + odd), "alt\n"); QVERIFY(QFile::exists(q + "/um.txt") && !QFile::exists(q + "/umbenannt.txt") && !QFile::exists(q + "/unter") && QFile::exists(q + "/weg.txt")); QVERIFY(trashed("eins\nzwo\ndrei\nvier")); QVERIFY2(failed.isEmpty(), qPrintable(failed));
+        QStringList rest; for (auto &x : p.state().files) rest << x.path; QCOMPARE(rest, (QStringList{"bild.bin", "crlf", "sql"}));
+        // Letzten Commit aendern: nur Nachricht, dann mit Datei
+        p.setAmend(true); auto *msg = p.findChild<QPlainTextEdit *>(); QCOMPARE(msg->toPlainText(), "eins"); p.commit("Eins"); idle(); QCOMPARE(p.state().log.size(), 1); QCOMPARE(p.state().log[0].subject, "Eins"); QCOMPARE(p.state().files.size(), 3); QCOMPARE(msg->toPlainText(), "");
+        p.stage({"sql"}, true); idle(); p.setAmend(true); p.commit("Eins\n\nMehr Text"); idle(); QCOMPARE(p.state().log.size(), 1); QCOMPARE(p.state().files.size(), 2); d = Git::diffCommit(q, p.state().log[0].hash); QCOMPARE(d.message, "Eins\n\nMehr Text"); QCOMPARE(d.files.size(), 8);
+        p.commit("zwei"); idle(); QCOMPARE(p.state().log.size(), 2); QCOMPARE(Git::diffCommit(q, p.state().log[0].hash).files.size(), 2);
+        // Rueckgaengig: der letzte verschwindet, seine Aenderungen bleiben; beim allerersten auch
+        p.undo(p.state().log[0].hash); idle(); QCOMPARE(p.state().log.size(), 1); QCOMPARE(p.state().files.size(), 2); QCOMPARE(msg->toPlainText(), "zwei"); p.undo(p.state().log[0].hash); idle(); QCOMPARE(p.state().log.size(), 0); QCOMPARE(p.state().files.size(), 8); QVERIFY(QFile::exists(q + "/a.txt")); msg->clear(); p.commit("alles"); idle();
+        // Ein aelterer Commit bekommt einen Gegen-Commit
+        put(q + "/a.txt", "A\nzwei\ndrei\n"); all("oben"); put(q + "/b.txt", "b\n"); all("b"); p.refresh(); idle(); p.undo(p.state().log[1].hash); idle(); QCOMPARE(p.state().log.size(), 4); QCOMPARE(get(q + "/a.txt"), "eins\nzwei\ndrei\n"); QVERIFY(QFile::exists(q + "/b.txt"));
+        // Mit Konflikt: anzeigen, abbrechen, loesen
+        put(q + "/a.txt", "B\nzwei\ndrei\n"); all("B"); put(q + "/a.txt", "C\nzwei\ndrei\n"); all("C"); p.refresh(); idle(); p.undo(p.state().log[1].hash); idle(); QCOMPARE(p.state().busy, "revert"); QCOMPARE(p.state().info.status.value("a.txt"), 'U'); QVERIFY(Git::diffWork(q, {"a.txt"}).files.size() == 1);
+        failed.clear(); p.discard({"a.txt"}); QVERIFY(!failed.isEmpty()); p.abortBusy(); idle(); QCOMPARE(p.state().busy, ""); QCOMPARE(get(q + "/a.txt"), "C\nzwei\ndrei\n");
+        p.undo(p.state().log[1].hash); idle(); put(q + "/a.txt", "D\nzwei\ndrei\n"); p.stage({"a.txt"}, true); idle(); p.continueBusy(); idle(); QCOMPARE(p.state().busy, ""); QVERIFY(p.state().log[0].subject.startsWith("Revert"));
+        // Merge zuruecknehmen; offene Aenderungen bleiben
+        g("q", {"switch", "-qc", "seite"}); put(q + "/s", "s\n"); all("s"); g("q", {"switch", "-q", "main"}); put(q + "/m", "m\n"); all("m"); g("q", {"merge", "-q", "--no-edit", "seite"}); put(q + "/b.txt", "offen\n"); p.refresh(); idle(); QCOMPARE(p.state().log[0].parents, 2); QCOMPARE(Git::diffCommit(q, p.state().log[0].hash).files.value(0).path, "s");
+        p.undo(p.state().log[0].hash); idle(); QCOMPARE(p.state().log[0].subject, "m"); QVERIFY(!QFile::exists(q + "/s")); QCOMPARE(get(q + "/b.txt"), "offen\n");
+        // Beiseitelegen: auch neue Dateien, Vorgemerktes bleibt vorgemerkt
+        put(q + "/m", "vorgemerkt\n"); g("q", {"add", "m"}); put(q + "/frisch/x", "x\n"); p.refresh(); idle(); failed.clear(); p.stash("Idee: eins"); idle(); QVERIFY2(failed.isEmpty(), qPrintable(failed)); QCOMPARE(p.state().files.size(), 0); QVERIFY(!QFile::exists(q + "/frisch")); QCOMPARE(p.state().stashes.size(), 1);
+        const QString one = p.state().stashes[0].hash; d = Git::diffCommit(q, one, true); QCOMPARE(d.files.size(), 3);
+        put(q + "/b.txt", "zwei\n"); p.refresh(); idle(); p.stash(""); idle(); QCOMPARE(p.state().stashes.size(), 2); QCOMPARE(p.state().stashes[1].hash, one); p.unstash(one); idle(); QCOMPARE(p.state().stashes.size(), 1); QCOMPARE(get(q + "/b.txt"), "offen\n"); QCOMPARE(get(q + "/frisch/x"), "x\n"); QCOMPARE(p.state().info.staged, 1);
+        // Beide Seiten geaendert: Konflikt, der Eintrag bleibt
+        all("offen"); p.refresh(); idle(); const QString two = p.state().stashes[0].hash; failed.clear(); p.unstash(two); idle(); QVERIFY(!failed.isEmpty()); QCOMPARE(p.state().stashes.size(), 1); QCOMPARE(p.state().info.status.value("b.txt"), 'U'); g("q", {"checkout", "-q", "-f", "HEAD"}); g("q", {"reset", "-q", "--hard"});
+        p.refresh(); idle(); answer = -1; p.dropStash(two); idle(); QCOMPARE(p.state().stashes.size(), 1); answer = 0; p.dropStash(two); idle(); QCOMPARE(p.state().stashes.size(), 0);
+        // Schon hochgeladen: Aendern warnt, Push ersetzt nur nach Rueckfrage und nur, wenn dort nichts Neues liegt
+        g("", {"init", "-q", "--bare", "srv.git"}); g("q", {"remote", "add", "origin", r + "/srv.git"}); p.refresh(); idle(); QVERIFY(p.state().log[0].local); p.push(); idle(); QVERIFY(!p.state().log[0].local);
+        asked.clear(); answer = -1; p.setAmend(true); p.commit("umbenannt"); idle(); QVERIFY(!asked.isEmpty()); QCOMPARE(p.state().log[0].subject, "offen"); answer = 0; p.commit("umbenannt"); idle(); QCOMPARE(p.state().log[0].subject, "umbenannt"); QCOMPARE(p.state().info.behind, 1);
+        answer = -1; text.clear(); p.push(); QTRY_VERIFY(text.contains("offen")); idle(); QCOMPARE(g("srv.git", {"log", "-1", "--format=%s", "main"}), "offen"); answer = 0; p.push(); QTRY_COMPARE(g("srv.git", {"log", "-1", "--format=%s", "main"}), "umbenannt"); idle(); QCOMPARE(p.state().info.behind, 0);
+        g("", {"clone", "-q", r + "/srv.git", "andere"}); p.setAmend(true); p.commit("nochmal"); idle(); put(r + "/andere/fremd", "1"); g("andere", {"add", "."}); g("andere", {"commit", "-qm", "fremd"}); g("andere", {"push", "-q"}); failed.clear(); p.push(); QTRY_VERIFY(!failed.isEmpty()); idle(); QCOMPARE(g("srv.git", {"log", "-1", "--format=%s", "main"}), "fremd");
+        // Hochgeladener letzter Commit: Gegen-Commit statt Verschwinden
+        g("q", {"fetch", "-q"}); g("q", {"reset", "-q", "--hard", "origin/main"}); p.refresh(); idle(); const auto n = p.state().log.size(); p.undo(p.state().log[0].hash); idle(); QCOMPARE(p.state().log.size(), n + 1); QVERIFY(!QFile::exists(q + "/fremd"));
+        qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
+    }
+    // Die grosse Ansicht im Fenster: oeffnen, wechseln, Esc, und die verdeckte Dateiliste bleibt unberuehrt
+    void gitDiffView() {
+        auto shot = [&](QWidget &w, const char *n) { if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) { QTest::qWait(350); w.grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + '/' + n); } };
+        const QString q = r + "/shop"; auto g = [&](QStringList a) { QProcess::execute("git", QStringList{"-C", q, "-c", "user.name=Lian", "-c", "user.email=t@t"} + a); };
+        QByteArray code; for (int i = 1; i < 60; ++i) code += i % 9 ? "  const value" + QByteArray::number(i) + " = compute(" + QByteArray::number(i) + ", options)\n" : "\n";
+        put(q + "/src/cart.ts", code); put(q + "/src/price.ts", "export const tax = 0.19\nexport function price(net) {\n  return net * (1 + tax)\n}\n"); put(q + "/README.md", "# Shop\n"); g({"init", "-q", "-b", "main"}); g({"add", "."}); g({"commit", "-qm", "Warenkorb"});
+        put(q + "/src/price.ts", "export const tax = 0.07\nexport function price(net) {\n  return round(net * (1 + tax))\n}\n"); put(q + "/src/cart.ts", QByteArray(code).replace("compute(20, options)", "compute(20, settings)").replace("  const value40 = compute(40, options)\n", "")); g({"commit", "-qam", "Preise runden\n\nBuecher haben jetzt den kleineren Steuersatz."});
+        put(q + "/src/price.ts", "export const tax = 0.07\nexport function price(net, count = 1) {\n  return round(net * count * (1 + tax))\n}\n"); put(q + "/src/cart.ts", QByteArray(code).replace("compute(3, options)", "compute(3, 'neu')")); put(q + "/notizen.txt", "Versand\n");
+        Settings::self()->set("gitScanRoot", r + "/shop"); MainWindow w(q); w.resize(1240, 720); w.show(); w.showPanel(1); auto *p = w.gitPanel(); auto *v = w.diffView(); QTRY_COMPARE(p->state().files.size(), 3); QTRY_VERIFY(p->isVisible());
+        auto *tabs = p->findChild<QTabBar *>(); tabs->setCurrentIndex(1); QListWidget *files = nullptr, *log = nullptr; for (auto *x : p->findChildren<QListWidget *>()) { if (x->accessibleName() == L("Changed files")) files = x; if (x->accessibleName() == L("History")) log = x; } QVERIFY(files && log);
+        auto click = [&](QListWidget *l, int row, Qt::KeyboardModifiers m = {}) { QTest::mouseClick(l->viewport(), Qt::LeftButton, m, l->visualItemRect(l->item(row)).center()); };
+        auto ready = [&] { QTest::qWait(20); QTRY_VERIFY(!v->loading()); };
+        QVERIFY(!w.diffOpen()); click(files, 1); QVERIFY(w.diffOpen()); ready(); QCOMPARE(v->diff().files.size(), 1); QVERIFY(v->text()->toPlainText().contains("'neu'")); QVERIFY(!v->text()->toPlainText().contains("@@")); shot(w, "diff-datei.png");
+        QTest::keyClick(files, Qt::Key_Down); ready(); QCOMPARE(v->diff().files.value(0).path, "src/price.ts"); click(files, 0, Qt::ControlModifier); ready(); QCOMPARE(v->diff().files.size(), 2); QVERIFY(v->list()->isVisible());
+        // Verdeckte Dateiliste: Entf loescht dort nichts
+        Settings::self()->set("confirmTrash", false); w.left()->select("README.md"); w.action("trash")->trigger(); w.action("delete")->trigger(); QTest::qWait(150); QVERIFY(QFile::exists(q + "/README.md")); QVERIFY(w.diffOpen());
+        // Nach einer Aenderung von aussen laedt die Ansicht neu, nach dem Verwerfen schliesst sie
+        click(files, 0); ready(); put(q + "/notizen.txt", "Versand\nPorto\n"); p->refresh(); QTRY_VERIFY(v->text()->toPlainText().contains("Porto"));
+        p->ask = [](auto, auto, auto) { return 0; }; emit v->discardWanted(v->want().paths); QTRY_VERIFY(!w.diffOpen()); QTRY_VERIFY(!QFile::exists(q + "/notizen.txt"));
+        // Commit ansehen, Esc schliesst
+        QTRY_VERIFY(!p->busy()); tabs->setCurrentIndex(2); click(log, 0); ready(); QVERIFY(w.diffOpen()); QCOMPARE(v->diff().files.size(), 2); shot(w, "diff-commit.png"); Settings::self()->set("gitContext", 40); ready(); v->list()->setCurrentRow(1); QVERIFY(v->text()->topRow() > 0); Settings::self()->set("gitContext", 3); ready(); QTest::keyClick(log, Qt::Key_Escape); QVERIFY(!w.diffOpen());
+        click(log, 1); ready(); QVERIFY(w.diffOpen()); w.left()->go(q + "/src"); QTRY_VERIFY(!w.diffOpen()); click(log, 1); ready(); w.action("back")->trigger(); QVERIFY(!w.diffOpen()); QCOMPARE(w.left()->loc(), q + "/src");
+        click(log, 1); w.showPanel(-1); QVERIFY(!w.diffOpen()); w.showPanel(1); QTRY_VERIFY(!p->busy());
+        // Rechtsklick in der Dateiliste
+        w.showPanel(-1); auto menu = [&](const QString &name, const QString &what) {
+            w.left()->select(name); bool hit = false; QTimer::singleShot(150, this, [&] { for (auto *m : w.findChildren<QMenu *>()) for (auto *a : m->actions()) if (a->text() == what && a->isEnabled()) hit = true, a->trigger(); for (auto *x : QApplication::topLevelWidgets()) { auto *t = qobject_cast<QMenu *>(x); if (!t) continue; for (auto *m : t->findChildren<QMenu *>()) for (auto *a : m->actions()) if (!hit && a->text() == what && a->isEnabled()) hit = true, a->trigger(); t->close(); } });
+            emit w.left()->menu(QPoint(10, 10)); return hit; };
+        w.left()->reload(); QTRY_VERIFY(w.left()->git().status.contains("price.ts")); QVERIFY(menu("price.ts", L("Show changes"))); QTRY_VERIFY(w.diffOpen()); ready(); QCOMPARE(v->diff().files.size(), 1); QCOMPARE(v->diff().files[0].path, "src/price.ts");
+        QTest::keyClick(v->text(), Qt::Key_Escape); QVERIFY(!w.diffOpen()); QVERIFY(get(q + "/src/price.ts").contains("count")); QVERIFY(menu("price.ts", L("Discard changes …"))); QTRY_VERIFY(!get(q + "/src/price.ts").contains("count")); QTRY_VERIFY(!p->busy()); QVERIFY(get(q + "/src/cart.ts").contains("'neu'"));
+        // Andere Stile und lange Zeilen
+        if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) { tabs->setCurrentIndex(1); p->stash("Preise pro Stück"); QTRY_COMPARE(p->state().stashes.size(), 1); QTRY_VERIFY(!p->busy()); p->showStash(p->state().stashes[0].hash); ready(); shot(w, "stash.png"); for (auto [look, th] : {std::pair{"flat", "dark"}, {"expressive", "light"}, {"expressive", "dark"}, {"mac", "dark"}}) { Settings::self()->set("look", look); Settings::self()->set("theme", th); Theme::apply(*qApp); ready(); shot(w, qPrintable(QString("diff-%1-%2.png").arg(look, th))); } }
+        Settings::self()->set("gitWrap", true); p->showCommit(p->state().log[0].hash); ready(); QCOMPARE(v->text()->lineWrapMode(), QPlainTextEdit::WidgetWidth);
+    }
+    // Einzelne Stellen vormerken: es landet genau das Angehakte im Commit, die Datei bleibt unberuehrt
+    void gitSections() {
+        put(QDir::homePath() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n"); qputenv("GIT_CONFIG_GLOBAL", (QDir::homePath() + "/.gitconfig").toUtf8());
+        const QString q = r + "/q"; QDir().mkpath(q); auto g = [&](QStringList a) { QProcess p; p.start("git", QStringList{"-C", q} + a); p.waitForFinished(); if (p.exitCode()) qWarning() << a << p.readAllStandardError(); return p.readAllStandardOutput(); };
+        const QString odd = "ä, \"b\" x.txt"; g({"init", "-q", "-b", "main"}); put(q + '/' + odd, "a\nb\nc\nd\ne\nf\ng\nh\nohne Ende"); put(q + "/lauf.sh", "1\n2\n3\n"); QFile::setPermissions(q + "/lauf.sh", QFile::permissions(q + "/lauf.sh") | QFile::ExeOwner); g({"add", "."}); g({"commit", "-qm", "1"});
+        const QByteArray now = "neu\r\na\nb\nC \xff\nd\nf\ng\nh\nohne Ende\nmehr"; put(q + '/' + odd, now); auto d = Git::diffWork(q, {odd}); QCOMPARE(d.files.size(), 1); auto s = d.files[0].sections; QCOMPARE(s.size(), 4); QVERIFY(!d.files[0].foreign);
+        auto idx = [&](const QString &n) { return g({"cat-file", "blob", ":" + n}); };
+        QCOMPARE(Git::pickSections(q, odd, s, {false, true, false, false}), ""); QCOMPARE(idx(odd), "a\nb\nC \xff\nd\ne\nf\ng\nh\nohne Ende"); QCOMPARE(get(q + '/' + odd), now); s = Git::diffWork(q, {odd}).files[0].sections; QVERIFY(!s[0].on && s[1].on && !s[2].on && !s[3].on);
+        QCOMPARE(Git::pickSections(q, odd, s, {true, false, true, true}), ""); QCOMPARE(idx(odd), "neu\r\na\nb\nc\nd\nf\ng\nh\nohne Ende\nmehr"); QCOMPARE(Git::pickSections(q, odd, s, {true, true, true, true}), ""); QCOMPARE(idx(odd), now); QCOMPARE(Git::pickSections(q, odd, s, {false, false, false, false}), ""); QCOMPARE(g({"diff", "--cached"}), "");
+        // Datei inzwischen anders: nichts tun. Rechte bleiben. Altes Vorgemerktes wird erkannt
+        put(q + '/' + odd, now + "!"); QVERIFY(!Git::pickSections(q, odd, s, {true, false, false, false}).isEmpty()); QCOMPARE(g({"diff", "--cached"}), "");
+        put(q + "/lauf.sh", "eins\n2\ndrei\n"); s = Git::diffWork(q, {"lauf.sh"}).files[0].sections; QCOMPARE(Git::pickSections(q, "lauf.sh", s, {true, false}), ""); QVERIFY(g({"ls-files", "-s", "lauf.sh"}).startsWith("100755")); put(q + "/lauf.sh", "EINS\n2\ndrei\n"); QVERIFY(Git::diffWork(q, {"lauf.sh"}).files[0].foreign);
+        // Zufaellige Dateien mit vielen gleichen Zeilen
+        QRandomGenerator z(7); int unsure = 0, tries = 0; g({"reset", "-q", "--hard"});
+        for (int n = 0; n < 60; ++n) {
+            QList<QByteArray> a, b; for (int i = 0; i < 30; ++i) a << QByteArray(1, char('a' + z.bounded(n % 2 ? 4 : 20))); b = a;
+            for (int k = 0; k < 6; ++k) { const int at = int(z.bounded(int(b.size()))); const int w = int(z.bounded(3)); if (w == 0) b.removeAt(at); else if (w == 1) b.insert(at, "N" + QByteArray::number(z.bounded(3))); else b[at] = "M"; }
+            const QByteArray old = a.join('\n') + (z.bounded(2) ? "\n" : ""), neu = b.join('\n') + (z.bounded(2) ? "\n" : ""); if (old == neu) continue;
+            put(q + "/z", old); g({"add", "z"}); g({"commit", "-qm", "z", "--allow-empty"}); put(q + "/z", neu); auto f = Git::diffWork(q, {"z"}).files.value(0); if (f.what != 'M' || f.sections.isEmpty()) continue;
+            DiffText text; Diff one; one.files << f; text.setFiles(one, false); QCOMPARE(text.units().size(), f.sections.size()); // jede Stelle hat genau ein Kaestchen
+            QList<bool> want; for (int i = 0; i < f.sections.size(); ++i) want << bool(z.bounded(2)); QByteArray soll; { auto l = old.split('\n'); if (old.endsWith('\n')) l.removeLast(); int shift = 0; QList<QByteArray> x; for (int i = 0; i < l.size(); ++i) x << l[i] + (i + 1 < l.size() || old.endsWith('\n') ? "\n" : ""); for (int i = 0; i < want.size(); ++i) if (want[i]) { auto &c = f.sections[i]; const int from = (c.del ? c.a - 1 : c.a) + shift; for (int k = 0; k < c.del; ++k) x.removeAt(from); x.insert(from, c.text); shift += 1 - c.del; } soll = x.join(); }
+            QCOMPARE(Git::pickSections(q, "z", f.sections, want), ""); QCOMPARE(idx("z"), soll); QCOMPARE(get(q + "/z"), neu); auto again = Git::diffWork(q, {"z"}).files.value(0); ++tries; for (int i = 0; i < want.size(); ++i) if (again.sections[i].on != want[i]) { ++unsure; break; }
+            QCOMPARE(Git::pickSections(q, "z", f.sections, QList<bool>(want.size(), true)), ""); QCOMPARE(idx("z"), neu); QCOMPARE(Git::pickSections(q, "z", f.sections, QList<bool>(want.size(), false)), ""); QCOMPARE(idx("z"), old);
+        }
+        qInfo() << "Haken anders erkannt:" << unsure << "von" << tries; QCOMPARE(unsure, 0);
+        qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
+    }
+    // Konflikte: zerlegen, loesen, ganze Dateien
+    void gitConflicts() {
+        put(QDir::homePath() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n"); qputenv("GIT_CONFIG_GLOBAL", (QDir::homePath() + "/.gitconfig").toUtf8());
+        const QString q = r + "/q"; QDir().mkpath(q); auto g = [&](QStringList a) { QProcess p; p.start("git", QStringList{"-C", q} + a); p.waitForFinished(); return p.readAllStandardOutput(); };
+        QByteArray mid; for (int i = 0; i < 90; ++i) mid += "zeile " + QByteArray::number(i) + "\n"; auto file = [&](const QByteArray &x, const QByteArray &y) { return "kopf\n" + x + "\n" + mid + y; };
+        g({"init", "-q", "-b", "main"}); put(q + "/t.txt", file("alt", "ende")); put(q + "/crlf", "a\r\nb\r\n"); put(q + "/bild", QByteArray("\0\1", 2)); put(q + "/weg", "w\n"); put(q + "/weg2", "w\n"); put(q + "/md", "Titel\n=======\nx\n"); g({"add", "."}); g({"commit", "-qm", "1"});
+        g({"switch", "-qc", "seite"}); put(q + "/t.txt", file("deren", "ende deren")); put(q + "/crlf", "a\r\nD\r\n"); put(q + "/bild", QByteArray("\0\2", 2)); QFile::remove(q + "/weg"); put(q + "/weg2", "d\n"); put(q + "/md", "Deren\n=======\ny\n"); g({"commit", "-qam", "deren"});
+        g({"switch", "-q", "main"}); put(q + "/t.txt", file("meine\nzwei", "ende meine")); put(q + "/crlf", "a\r\nM\r\n"); put(q + "/bild", QByteArray("\0\3", 2)); put(q + "/weg", "m\n"); QFile::remove(q + "/weg2"); put(q + "/md", "Meine\n=======\nz\n"); g({"commit", "-qam", "meine"});
+        for (const char *style : {"merge", "diff3"}) {
+            g({"reset", "-q", "--hard"}); g({"-c", QString("merge.conflictStyle=") + style, "merge", "-q", "seite"}); auto c = Git::loadConflict(q, "t.txt"); QVERIFY(c.ok && !c.whole); QCOMPARE(c.count(), 2); QCOMPARE(c.nameB, "seite");
+            QVERIFY(!Git::solve(q, "t.txt", c.raw, {1, 0}).isEmpty()); QVERIFY(!Git::solve(q, "t.txt", c.raw + "x", {1, 2}).isEmpty()); QCOMPARE(get(q + "/t.txt"), c.raw);
+            QCOMPARE(Git::solve(q, "t.txt", c.raw, {3, 2}), ""); QCOMPARE(get(q + "/t.txt"), file("meine\nzwei\nderen", "ende deren\n").replace("\n\n", "\n")); QVERIFY(g({"ls-files", "-u", "t.txt"}).isEmpty());
+            c = Git::loadConflict(q, "crlf"); QCOMPARE(c.count(), 1); QCOMPARE(Git::solve(q, "crlf", c.raw, {1}), ""); QCOMPARE(get(q + "/crlf"), "a\r\nM\r\n"); QVERIFY(!Git::loadConflict(q, "crlf").ok);
+            c = Git::loadConflict(q, "bild"); QVERIFY(c.whole); QCOMPARE(Git::solveWhole(q, "bild", true), ""); QCOMPARE(get(q + "/bild"), QByteArray("\0\2", 2));
+            c = Git::loadConflict(q, "weg"); QVERIFY(c.whole && c.hasA && !c.hasB); QCOMPARE(Git::solveWhole(q, "weg", true), ""); QVERIFY(!QFile::exists(q + "/weg")); c = Git::loadConflict(q, "weg2"); QVERIFY(!c.hasA); QCOMPARE(Git::solveWhole(q, "weg2", true), ""); QCOMPARE(get(q + "/weg2"), "d\n");
+            c = Git::loadConflict(q, "md"); QVERIFY(c.ok); if (!c.whole) { QCOMPARE(Git::solve(q, "md", c.raw, QList<int>(c.count(), 2)), ""); } else QCOMPARE(Git::solveWhole(q, "md", true), ""); QCOMPARE(get(q + "/md"), "Deren\n=======\ny\n"); QVERIFY(g({"ls-files", "-u"}).isEmpty()); g({"merge", "--abort"});
+        }
+        qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
+    }
+    // Beides im Fenster, mit Maus und Tastatur
+    void gitPickView() {
+        put(QDir::homePath() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n"); qputenv("GIT_CONFIG_GLOBAL", (QDir::homePath() + "/.gitconfig").toUtf8());
+        auto shot = [&](QWidget &w, const QString &n) { if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) { QTest::qWait(300); w.grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + '/' + n); } };
+        const QString q = r + "/shop"; auto g = [&](QStringList a) { QProcess p; p.start("git", QStringList{"-C", q} + a); p.waitForFinished(); return QString::fromUtf8(p.readAllStandardOutput()); };
+        QByteArray code = "import { round } from './math'\n\nexport const tax = 0.19\nexport const shipping = 4.9\n\nexport function price(net) {\n  return net * (1 + tax)\n}\n\nexport function total(items) {\n  let sum = 0\n  for (const i of items) sum += price(i.net)\n  return sum + shipping\n}\n";
+        put(q + "/price.ts", code); put(q + "/logo.png", QByteArray("\0\1", 2)); g({"init", "-q", "-b", "main"}); g({"add", "."}); g({"commit", "-qm", "Preise"});
+        g({"switch", "-qc", "rabatt"}); put(q + "/price.ts", QByteArray(code).replace("tax = 0.19", "tax = 0.16").replace("return sum + shipping", "return sum * 0.9 + shipping")); put(q + "/logo.png", QByteArray("\0\2", 2)); g({"commit", "-qam", "Rabatt"}); g({"switch", "-q", "main"});
+        const QByteArray mine = QByteArray(code).replace("tax = 0.19", "tax = 0.07").replace("net * (1 + tax)", "round(net * (1 + tax))").replace("return sum + shipping", "return sum > 50 ? sum : sum + shipping"); put(q + "/price.ts", mine);
+        Settings::self()->set("gitScanRoot", q); MainWindow w(q); w.resize(1180, 620); w.show(); w.showPanel(1); auto *p = w.gitPanel(); auto *v = w.diffView(); auto *t = v->text(); QTRY_COMPARE(p->state().files.size(), 1); p->findChild<QTabBar *>()->setCurrentIndex(1);
+        QString failed; int asked = 0; p->fail = [&](auto a, auto b) { failed = a + b; }; p->ask = [&](auto, auto, auto) { ++asked; return 0; };
+        auto idle = [&] { QTest::qWait(60); QTRY_VERIFY(!p->busy() && !p->picking() && !v->loading()); QTest::qWait(60); QTRY_VERIFY(!p->busy() && !v->loading()); }; auto staged = [&] { idle(); return g({"diff", "--cached", "-U0"}); };
+        p->showFiles({"price.ts"}); idle(); QCOMPARE(t->units().size(), 3); QWidget *gut = nullptr; for (auto *x : t->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) if (x != t->viewport() && x->isVisible() && x->x() == t->contentsRect().left() && x->width() < 200 && !x->inherits("QScrollBar") && !x->objectName().startsWith("qt_")) gut = x; QVERIFY(gut);
+        auto box = [&](int n) { QTest::mouseClick(gut, Qt::LeftButton, {}, t->boxRect(n).center()); };
+        box(1); QVERIFY(staged().contains("round(net")); QVERIFY(!staged().contains("0.07")); QCOMPARE(t->units()[1].state, 1); shot(w, "abschnitte.png");
+        // Schnell hintereinander: der letzte Stand zaehlt
+        box(0); box(2); box(1); box(0); box(0); QString x = staged(); QVERIFY(x.contains("0.07") && x.contains("sum > 50") && !x.contains("round(net")); QCOMPARE(p->state().info.staged, 1); QCOMPARE(get(q + "/price.ts"), mine);
+        t->setFocus(); t->setUnit(0); QTest::keyClick(t, Qt::Key_Space); QVERIFY(!staged().contains("0.07")); QTest::keyClick(t, Qt::Key_N); QCOMPARE(t->unit(), 1); QTest::keyClick(t, Qt::Key_Space); QVERIFY(staged().contains("round(net"));
+        p->commit("Teil"); idle(); x = g({"show", "HEAD"}); QVERIFY(x.contains("round(net") && !x.contains("0.07")); QCOMPARE(t->units().size(), 1); QVERIFY(failed.isEmpty()); QCOMPARE(asked, 0); put(q + "/logo.png", QByteArray("\0\3", 2)); p->refresh(); idle(); p->commit("Rest"); idle(); QTRY_VERIFY(!w.diffOpen());
+        // Konflikt
+        p->merge("rabatt"); idle(); QCOMPARE(p->state().busy, "merge"); p->showFiles({"price.ts"}); idle(); QVERIFY(w.diffOpen()); QCOMPARE(v->want().kind, DiffWant::Conflict); QCOMPARE(t->units().size(), 2); QVERIFY(!v->applyButton()->isEnabled()); shot(w, "konflikt-offen.png");
+        QList<QPushButton *> sides; for (auto *b : t->viewport()->findChildren<QPushButton *>("side")) sides << b; QCOMPARE(sides.size(), 6); QTest::mouseClick(sides[1], Qt::LeftButton); QTRY_COMPARE(t->units()[0].state, 2); t->setUnit(1); QTest::keyClick(t, Qt::Key_3); QCOMPARE(t->units()[1].state, 3); QTest::keyClick(t, Qt::Key_1); QCOMPARE(t->units()[1].state, 1); shot(w, "konflikt-fertig.png");
+        for (auto [look, th] : {std::pair{"expressive", "light"}, {"flat", "dark"}, {"mac", "light"}}) if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) { Settings::self()->set("look", look); Settings::self()->set("theme", th); Theme::apply(*qApp); idle(); shot(w, QString("konflikt-%1-%2.png").arg(look, th)); }
+        QCOMPARE(t->units()[0].state, 2); QVERIFY(v->applyButton()->isEnabled()); v->applyButton()->click(); idle(); QCOMPARE(get(q + "/price.ts"), QByteArray(mine).replace("0.07", "0.16")); // danach kommt gleich die naechste Datei
+        QTRY_COMPARE(v->want().paths, QStringList{"logo.png"}); idle(); QVERIFY(v->conflict().whole); shot(w, "konflikt-bild.png"); emit v->solveWholeWanted("logo.png", false); idle(); QTRY_VERIFY(!w.diffOpen()); QCOMPARE(get(q + "/logo.png"), QByteArray("\0\3", 2)); p->continueBusy(); idle(); QCOMPARE(p->state().busy, ""); QVERIFY2(failed.isEmpty(), qPrintable(failed));
+        // Beim Rebase tauscht git die Seiten: "Meine" muss trotzdem der eigene Commit sein
+        g({"switch", "-qc", "eigen"}); put(q + "/price.ts", QByteArray("eigen\n")); g({"commit", "-qam", "eigen"}); g({"switch", "-q", "main"}); put(q + "/price.ts", QByteArray("server\n")); g({"commit", "-qam", "server"}); g({"switch", "-q", "eigen"}); g({"rebase", "main"}); p->refresh(); idle(); QCOMPARE(p->state().busy, "rebase");
+        p->showFiles({"price.ts"}); idle(); QCOMPARE(v->want().sideB, L("Mine")); QCOMPARE(v->conflict().parts.value(0).b, "eigen\n"); t->setFocus(); QTest::keyClick(t, Qt::Key_2); v->applyButton()->click(); idle(); QCOMPARE(get(q + "/price.ts"), "eigen\n"); p->continueBusy(); idle(); QCOMPARE(p->state().busy, ""); QCOMPARE(p->state().log[0].subject, "eigen");
         qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
     }
     void updater() {
