@@ -1,14 +1,16 @@
 #include "i18n.h"
 #include "settingsdialog.h"
-#include "agent.h"
 #include "branding.h"
 #include "settings.h"
 #include "theme.h"
-#include "updater.h"
 #include "widgets.h"
 #include "dialogs.h"
 #include "chooser.h"
+#ifndef SNUFFLE_LITE
+#include "agent.h"
 #include "defaults.h"
+#include "updater.h"
+#endif
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -33,6 +35,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QSettings>
 #include <QTextBrowser>
 #include <QToolButton>
@@ -42,6 +45,15 @@
 namespace {
 const std::pair<const char *, const char *> accents[] = {{"Blue", "#0a7aff"}, {"Purple", "#a550a7"}, {"Pink", "#f74f9e"}, {"Rose", "#d8647c"}, {"Red", "#ff5257"}, {"Orange", "#f7821b"}, {"Yellow", "#ffc600"}, {"Green", "#62ba46"}, {"Graphite", "#8c8c8c"}};
 struct { const char *name, *icon, *color; } pages[] = {{"General", "gear", "#8e8e93"}, {"Default app", "star", "#e0a100"}, {"Appearance", "palette", "#0a7aff"}, {"List", "list", "#5e5ce6"}, {"Sidebar", "sidebar", "#30a5c9"}, {"Context menu", "menu", "#7a6ff0"}, {"Keyboard", "keyboard", "#6d6d72"}, {"Preview", "eye", "#2fa84f"}, {"Search", "search", "#8e8e93"}, {"Git", "git", "#e8622c"}, {"Databases", "db", "#336791"}, {"AI agents", "agent", "#0e8f86"}, {"Updates", "download", "#34a853"}, {"About", "help", "#bf5af2"}};
+#ifdef SNUFFLE_LITE // Mac-Fassung: nur Git und Datenbanken
+bool offered(const QString &page) { static const QSet<QString> s{"General", "Appearance", "Sidebar", "Git", "Databases", "About"}; return s.contains(page); }
+bool offered(const Pref &p) { static const QSet<QString> s{"language", "look", "theme", "accent", "tintWindow", "bgColor", "sideColor", "textColor", "font", "fontSize", "sideSize", "sideIcon"}; return s.contains(p.key) || (p.page == "Git" && p.key != "gitBadges" && p.key != "gitAuto") || (p.page == "Databases" && p.key != "openSqlite"); }
+QString hintOf(const Pref &p) { return p.key == "gitScanRoot" ? L("Leave empty for the usual folders such as Projects, Developer and Code") : L(p.hint); }
+#else
+bool offered(const QString &) { return true; }
+bool offered(const Pref &) { return true; }
+QString hintOf(const Pref &p) { return L(p.hint); }
+#endif
 QIcon tile(const char *icon, const char *color, qreal dpr) {
     if (Theme::get().flat) return QIcon(Theme::pixmap(icon, 18, dpr, Theme::get().tint));
     QPixmap pm(QSize(22, 22) * dpr); pm.fill(Qt::transparent); pm.setDevicePixelRatio(dpr);
@@ -113,7 +125,7 @@ SettingsDialog::SettingsDialog(const QMap<QString, QAction *> &a, const QStringL
     auto *side = new QWidget; side->setObjectName("sidewrap"); side->setAttribute(Qt::WA_StyledBackground); side->setFixedWidth(210);
     m_search = new QLineEdit; m_search->setPlaceholderText(L("Search settings")); m_search->setClearButtonEnabled(true);
     m_nav = new QListWidget; m_nav->setObjectName("plain"); m_nav->setStyleSheet("background:transparent"); m_nav->setIconSize({22, 22}); m_nav->setAccessibleName(L("Sections"));
-    for (auto &x : pages) (new QListWidgetItem(tile(x.icon, x.color, devicePixelRatioF()), L(x.name), m_nav))->setData(Qt::UserRole, x.name);
+    for (auto &x : pages) if (offered(QString(x.name))) (new QListWidgetItem(tile(x.icon, x.color, devicePixelRatioF()), L(x.name), m_nav))->setData(Qt::UserRole, x.name);
     auto *sl = new QVBoxLayout(side); sl->setContentsMargins(10, 12, 10, 10); sl->setSpacing(10);
     const bool bare = framelessWanted(), rightX = lightsRight(); // sonst zeichnet das System die Titelleiste
     if (bare && !rightX) { auto *h = new QHBoxLayout; h->setContentsMargins(8, 2, 0, 4); h->addWidget(new Lights(false, false, nullptr, true)); h->addStretch(); sl->addLayout(h); }
@@ -124,7 +136,7 @@ SettingsDialog::SettingsDialog(const QMap<QString, QAction *> &a, const QStringL
     if (bare && rightX) { m_x = new Lights(false, true, this, true); m_x->raise(); }
     connect(m_nav, &QListWidget::currentRowChanged, this, [this] { if (!m_search->text().isEmpty()) { QSignalBlocker b(m_search); m_search->clear(); } rebuild(); });
     connect(m_search, &QLineEdit::textChanged, this, &SettingsDialog::rebuild);
-    connect(Settings::self(), &Settings::changed, this, [this](const QString &k) { if (k == "look" || k == "theme" || k == "accent" || k.endsWith("Color")) for (int i = 0; i < m_nav->count(); ++i) m_nav->item(i)->setIcon(tile(pages[i].icon, pages[i].color, devicePixelRatioF()));
+    connect(Settings::self(), &Settings::changed, this, [this](const QString &k) { if (k == "look" || k == "theme" || k == "accent" || k.endsWith("Color")) for (int i = 0; i < m_nav->count(); ++i) for (auto &x : pages) if (m_nav->item(i)->data(Qt::UserRole).toString() == x.name) m_nav->item(i)->setIcon(tile(x.icon, x.color, devicePixelRatioF()));
         if (k == "accent" || k == "theme" || k == "look" || k.endsWith("Color") || k == "*") QMetaObject::invokeMethod(this, &SettingsDialog::rebuild, Qt::QueuedConnection); });
     m_nav->setCurrentRow(0);
     m_nav->setFocus();
@@ -146,13 +158,15 @@ QWidget *SettingsDialog::build(const QString &page, const QString &f) {
     auto *w = new QWidget; w->setObjectName("page");
     auto *l = new QVBoxLayout(w); l->setContentsMargins(26, 20, 26, 20); l->setSpacing(8);
     auto *t = new QLabel(f.isEmpty() ? L(page) : L("Search")); t->setObjectName("pagetitle"); l->addWidget(t);
+#ifndef SNUFFLE_LITE
     if (page == "Default app" && f.isEmpty()) addDefault(l);
+#endif
     Card *card = nullptr; QString sec;
     for (auto &p : Settings::prefs()) {
-        if (p.page.isEmpty() || (f.isEmpty() ? p.page != page : !(L(p.label) + ' ' + L(p.page) + ' ' + L(p.section) + ' ' + L(p.hint)).contains(f, Qt::CaseInsensitive))) continue;
+        if (p.page.isEmpty() || !offered(p) || (f.isEmpty() ? p.page != page : !(L(p.label) + ' ' + L(p.page) + ' ' + L(p.section) + ' ' + hintOf(p)).contains(f, Qt::CaseInsensitive))) continue;
         QString s = f.isEmpty() ? L(p.section) : L(p.page) + " › " + L(p.section);
         if (s != sec) { sec = s; auto *h = new QLabel(s); h->setObjectName("section"); h->setContentsMargins(2, 10, 0, 0); l->addWidget(h); card = new Card; l->addWidget(card); }
-        card->row(L(p.label), L(p.hint), control(p, this));
+        card->row(L(p.label), hintOf(p), control(p, this));
     }
     if (page == "Keyboard" || !f.isEmpty()) addKeys(l, f);
     if (page == "General" && f.isEmpty()) {
@@ -167,8 +181,10 @@ QWidget *SettingsDialog::build(const QString &page, const QString &f) {
         c->row(L("Hidden entries: %1").arg(n), L("Right-click an entry or heading in the sidebar to hide, rename or move it"), b);
         connect(b, &QPushButton::clicked, this, [this] { QSettings().remove("sideHidden"); emit sidebarChanged(); QMetaObject::invokeMethod(this, &SettingsDialog::rebuild, Qt::QueuedConnection); });
     }
+#ifndef SNUFFLE_LITE
     if (page == "AI agents" && f.isEmpty()) addAgent(l);
     if (page == "Updates" && f.isEmpty()) { addUpdates(l); return w; }
+#endif
     if (f.isEmpty()) {
         auto *b = new QPushButton(L("Reset this section")); b->setAutoDefault(false); l->addSpacing(8); l->addWidget(b, 0, Qt::AlignRight);
         connect(b, &QPushButton::clicked, this, [this, page] {
@@ -202,6 +218,7 @@ void SettingsDialog::addKeys(QVBoxLayout *l, const QString &f) {
         card->row(name, {}, e);
     }
 }
+#ifndef SNUFFLE_LITE
 void SettingsDialog::addDefault(QVBoxLayout *l) {
     auto *h = new QLabel(L("Use Snuffle everywhere")); h->setObjectName("section"); h->setContentsMargins(2, 10, 0, 0); l->addWidget(h); auto *c = new Card; l->addWidget(c);
     auto row = [&](const QString &name, const QString &hint, bool (*get)(), QString (*set)(bool), bool portal) {
@@ -269,6 +286,7 @@ void SettingsDialog::addUpdates(QVBoxLayout *l) {
     connect(u, &Updater::changed, t, fill); fill();
     l->addWidget(t, 1);
 }
+#endif
 QWidget *SettingsDialog::about() {
     auto *w = new QWidget; w->setObjectName("page");
     auto *l = new QVBoxLayout(w); l->setContentsMargins(40, 24, 40, 20); l->setSpacing(6);

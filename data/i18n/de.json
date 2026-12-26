@@ -786,5 +786,22 @@
   "Choose a repository.": "Wähle ein Repository.",
   "Loading your repositories …": "Deine Repositories werden geladen …",
   "GitHub did not answer: %1": "GitHub hat nicht geantwortet: %1",
-  "Your account has no repositories yet.": "In deinem Konto gibt es noch keine Repositories."
+  "Your account has no repositories yet.": "In deinem Konto gibt es noch keine Repositories.",
+  "Close window": "Fenster schließen",
+  "Settings …": "Einstellungen …",
+  "About Snuffle": "Über Snuffle",
+  "Show in Finder": "Im Finder zeigen",
+  "Open in Terminal": "Im Terminal öffnen",
+  "Remove …": "Entfernen …",
+  "Remove from sidebar": "Aus der Seitenleiste entfernen",
+  "Remove": "Entfernen",
+  "Remove “%1”?": "„%1“ entfernen?",
+  "Only the entry and its saved password go away. The database stays as it is.": "Nur der Eintrag und das gespeicherte Passwort verschwinden. Die Datenbank bleibt, wie sie ist.",
+  "Choose a repository or a database on the left": "Wähle links ein Repository oder eine Datenbank",
+  "You can also drop a folder or an SQLite file here.": "Du kannst auch einen Ordner oder eine SQLite-Datei hierher ziehen.",
+  "Snuffle cannot open this": "Das kann Snuffle nicht öffnen",
+  "Drop a folder with a Git repository or an SQLite file.": "Zieh einen Ordner mit einem Git-Repository oder eine SQLite-Datei hierher.",
+  "Leave empty for the usual folders such as Projects, Developer and Code": "Leer lassen für die üblichen Ordner wie Projects, Developer und Code",
+  "This needs GitHub's own program “gh”. Install it with “brew install gh”, then run “gh auth login” in a terminal.": "Dafür braucht es „gh“, das Programm von GitHub. Installiere es mit „brew install gh“ und melde dich im Terminal mit „gh auth login“ an.",
+  "Git and databases in one small app": "Git und Datenbanken in einer kleinen App"
 }

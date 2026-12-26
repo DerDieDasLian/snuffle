@@ -15,6 +15,12 @@ namespace Tags {
 const Def defs[7] = {{"Red", "#ff5f57"}, {"Orange", "#ff9f2e"}, {"Yellow", "#f5cf3a"}, {"Green", "#4cc95a"},
                      {"Blue", "#3d9bff"}, {"Purple", "#bf6ae0"}, {"Gray", "#98989d"}};
 static const char *kAttr = "user.xdg.tags";
+#ifdef __APPLE__ // dort mit zwei Angaben mehr
+#define ENODATA ENOATTR
+static ssize_t getxattr(const char *p, const char *n, void *b, size_t l) { return ::getxattr(p, n, b, l, 0, 0); }
+static int setxattr(const char *p, const char *n, const void *b, size_t l, int f) { return ::setxattr(p, n, b, l, 0, f); }
+static int removexattr(const char *p, const char *n) { return ::removexattr(p, n, 0); }
+#endif
 static QMutex mtx;
 static QSet<QString> idx;
 static bool loaded = false;

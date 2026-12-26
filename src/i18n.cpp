@@ -16,6 +16,12 @@ void initLanguage() {
     else { const auto o = QJsonDocument::fromJson(f.readAll()).object(); for (auto it = o.begin(); it != o.end(); ++it) if (!it.value().toString().isEmpty()) table.insert(it.key().toUtf8(), it.value().toString()); }
     loc = QLocale::system().name().startsWith(lang) ? QLocale::system() : QLocale(lang);
 }
-QString L(const char *en) { auto it = table.constFind(QByteArray::fromRawData(en, qstrlen(en))); return it == table.cend() ? QString::fromUtf8(en) : *it; }
+QString L(const char *en) {
+    auto it = table.constFind(QByteArray::fromRawData(en, qstrlen(en))); QString t = it == table.cend() ? QString::fromUtf8(en) : *it;
+#ifdef __APPLE__
+    t.replace("Ctrl+", "⌘").replace("Strg+", "⌘").replace("⌘Enter", "⌘↩"); // Qt tauscht die Tasten selbst, die Texte nicht
+#endif
+    return t;
+}
 const QLocale &uiLocale() { return loc; }
 QString uiLanguage() { return lang; }

@@ -4,6 +4,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
+#ifdef __APPLE__
+static constexpr double bodySize = 13; // auf dem Mac ist ein Punkt genau ein Pixel
+#else
+static constexpr double bodySize = 9.5;
+#endif
 const QList<Pref> &Settings::prefs() {
     using P = Pref;
     static const QList<Pref> l = {
@@ -34,7 +39,7 @@ const QList<Pref> &Settings::prefs() {
         {"folderColor", "Appearance", "Own colors", "Folder icons", P::Color, "auto"},
         {"userStyle", "Appearance", "Own colors", "Use my own style file", P::Bool, true, 0, 0, "", {}, "~/.config/snuffle/style.qss, written as a Qt style sheet. Switch off and on to reload it"},
         {"font", "Appearance", "Font", "Typeface", P::Font, "Inter"},
-        {"fontSize", "Appearance", "Font", "Font size", P::Real, 9.5, 7, 20, " pt"},
+        {"fontSize", "Appearance", "Font", "Font size", P::Real, bodySize, 7, 20, " pt"},
         {"windowStyle", "Appearance", "Window", "Window buttons", P::Choice, "auto", 0, 0, "", {{"auto", "Automatic"}, {"mac", "Like on a Mac"}, {"right", "On the right"}, {"none", "None"}, {"system", "System frame"}}, "Switching to the system frame takes effect after a restart"},
         {"pathBar", "Appearance", "Window", "Path bar", P::Choice, "auto", 0, 0, "", {{"auto", "Automatic"}, {"bottom", "Bottom (Finder)"}, {"top", "Top"}, {"off", "Off"}}},
         {"statusBar", "Appearance", "Window", "Status bar", P::Bool, true},

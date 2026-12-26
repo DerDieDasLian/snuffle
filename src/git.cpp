@@ -180,7 +180,12 @@ void ghList(QObject *ctx, std::function<void(QList<GhItem>, QString)> done) {
 }
 void ghReady(QObject *ctx, std::function<void(QString)> done) {
     const QString in = L("Sign in to GitHub once: open a terminal and run “gh auth login”.");
-    if (QStandardPaths::findExecutable("gh").isEmpty()) return done(L("This needs GitHub's own program “gh”. Install it (package “github-cli” or “gh”), then run “gh auth login” in a terminal."));
+    if (QStandardPaths::findExecutable("gh").isEmpty()) 
+#ifdef __APPLE__
+        return done(L("This needs GitHub's own program “gh”. Install it with “brew install gh”, then run “gh auth login” in a terminal."));
+#else
+        return done(L("This needs GitHub's own program “gh”. Install it (package “github-cli” or “gh”), then run “gh auth login” in a terminal."));
+#endif
     auto *p = new QProcess(ctx); p->setStandardOutputFile(QProcess::nullDevice()); p->setStandardErrorFile(QProcess::nullDevice()); // das Token wird verworfen, nur der Rueckgabewert zaehlt
     QObject::connect(p, &QProcess::finished, ctx, [=](int code) { done(code ? in : QString()); p->deleteLater(); });
     QObject::connect(p, &QProcess::errorOccurred, ctx, [=](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { done(in); p->deleteLater(); } });

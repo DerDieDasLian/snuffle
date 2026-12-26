@@ -11,7 +11,6 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QSettings>
-#include <QInputDialog>
 #include <QLibraryInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -20,19 +19,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-// git und ssh rufen Snuffle mit der Frage als Argument auf und lesen die Antwort von der Standardausgabe.
-static int askpass(const QString &q) {
-    Theme::apply(*qApp);
-    if (q.contains("yes/no")) {
-        std::puts(ask(nullptr, L("Unknown server"), q, L("Trust")) ? "yes" : "no");
-        return 0;
-    }
-    bool ok, user = q.startsWith("Username");
-    QString a = QInputDialog::getText(nullptr, L("Sign in"), q, user ? QLineEdit::Normal : QLineEdit::Password, {}, &ok);
-    if (!ok) return 1;
-    std::puts(a.toUtf8().constData());
-    return 0;
-}
 int main(int argc, char **argv) {
     if (argc == 2 && !std::strcmp(argv[1], "--version")) { std::printf("%s %s\n", QByteArray(Brand::app).toLower().constData(), Brand::version); return 0; }
     if (argc == 2 && !std::strcmp(argv[1], "--pdf-tool")) { QCoreApplication a(argc, argv); a.setApplicationName("snuffle"); initLanguage(); return pdfToolMain(); }

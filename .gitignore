@@ -6,3 +6,8 @@ tests/test
 tests/build/
 tests/Makefile
 dist/
+build-mac/
+build-tests/
+shots/
+mac/Makefile
+mac/tests/Makefile

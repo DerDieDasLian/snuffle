@@ -1,0 +1,56 @@
+# Builds and tests the small Mac edition (Git and databases). The app is attached to the run for trying it out.
+name: Mac
+on:
+  push:
+    branches: [macos]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install tools
+        run: |
+          brew install libpq mariadb-connector-c pkgconf sqlite postgresql@17
+          python3 -m venv "$RUNNER_TEMP/aqt"
+          "$RUNNER_TEMP/aqt/bin/pip" install -q aqtinstall
+          "$RUNNER_TEMP/aqt/bin/aqt" install-qt mac desktop 6.9.3 clang_64 -O "$RUNNER_TEMP/Qt"
+          echo "$RUNNER_TEMP/Qt/6.9.3/macos/bin" >> "$GITHUB_PATH"
+      - name: Build the app
+        run: ./mac/pack.sh
+      - name: Build and run the tests
+        run: |
+          brew=$(brew --prefix)
+          export PKG_CONFIG_PATH="$brew/opt/libpq/lib/pkgconfig:$brew/opt/openssl@3/lib/pkgconfig:$brew/opt/sqlite/lib/pkgconfig"
+          mkdir -p build-tests shots && cd build-tests
+          qmake ../mac/tests/tests.pro && make -j"$(sysctl -n hw.ncpu)"
+          pg="$brew/opt/postgresql@17/bin"; sock=$(mktemp -d /tmp/pg.XXXX)
+          LC_ALL=C "$pg/initdb" -D "$sock/data" -U tester -A trust > /dev/null
+          LC_ALL=C "$pg/pg_ctl" -D "$sock/data" -o "-k $sock -p 54329 -c listen_addresses=''" -l "$sock/log" -w start > /dev/null
+          DYLD_FALLBACK_LIBRARY_PATH="$brew/opt/mariadb-connector-c/lib/mariadb:$brew/opt/mariadb-connector-c/lib:$brew/lib:/usr/lib" SNUFFLE_PGSOCK="$sock" SNUFFLE_KEYRING=1 SNUFFLE_SHOTS="$PWD/../shots" ./test
+          "$pg/pg_ctl" -D "$sock/data" -m immediate stop > /dev/null
+      - name: Start the finished app
+        run: |
+          app="$PWD/build-mac/Snuffle.app/Contents/MacOS/Snuffle"
+          mv "$(brew --prefix)" "$(brew --prefix)-away" 2>/dev/null || sudo mv /opt/homebrew /opt/homebrew-away # as on a Mac without Homebrew
+          "$app" --version
+          "$app" & pid=$!
+          sleep 8
+          screencapture -x shots/desktop.png || true
+          kill -0 $pid && kill $pid
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Snuffle-mac
+          path: |
+            dist/Snuffle-mac-arm64.dmg
+            shots/*.png

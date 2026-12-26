@@ -79,7 +79,11 @@ GitPanel::GitPanel(QWidget *p) : QWidget(p) {
     m_remote = new QWidget; auto *r = new QHBoxLayout(m_remote); r->setContentsMargins(0, 0, 0, 0); r->addWidget(m_fetch); r->addWidget(m_pull); r->addWidget(m_push); r->addWidget(m_publish);
     b->addWidget(m_remote); b->addWidget(m_banner); b->addWidget(m_tabs); b->addWidget(m_stack, 1);
     auto *l = new QVBoxLayout(this); l->setContentsMargins(14, 12, 14, 10); l->setSpacing(8);
-    l->addWidget(m_name); l->addWidget(m_sub); l->addWidget(m_body, 1); l->addWidget(m_status);
+    l->addWidget(m_name); l->addWidget(m_sub);
+#ifdef SNUFFLE_LITE
+    m_name->hide(); // steht dort schon im Kopf des Fensters
+#endif
+    l->addWidget(m_body, 1); l->addWidget(m_status);
     ask = [this](const QString &t, const QString &x, const QStringList &bs) {
         Alert q(Alert::Question, t, x, this); q.add(L("Cancel")); for (auto &n : bs) q.add(n, &n == &bs.last()); return qMax(-1, q.run() - 1);
     };

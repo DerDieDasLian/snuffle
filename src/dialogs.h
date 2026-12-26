@@ -22,6 +22,7 @@ private:
 // Rueckfrage mit Ueberschrift, Text und einem Knopf, der sagt, was passiert. Abbrechen ist vorausgewaehlt, ausser bei sure.
 bool ask(QWidget *p, const QString &title, const QString &text, const QString &yes, bool danger = false, bool sure = false);
 void tell(QWidget *p, const QString &title, const QString &text, bool warn = false);
+int askpass(const QString &question); // git und ssh rufen Snuffle mit der Frage als Argument auf und lesen die Antwort von der Standardausgabe
 bool isTiling();
 bool framelessWanted();     // Einstellung "Fensterknoepfe"
 bool lightsRight();         // schlichte Knoepfe rechts statt Mac-Ampel links

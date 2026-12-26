@@ -1,6 +1,6 @@
-#include <libsecret/secret.h> // vor Qt, weil GLib "signals" als Namen benutzt
 #include "i18n.h"
 #include "db.h"
+#include "secrets.h"
 #include "settings.h"
 #include <QElapsedTimer>
 #include <QFile>
@@ -330,22 +330,16 @@ Change change(const QString &sql) {
     return c;
 }
 static QMutex mtx; static QHash<QString, QString> session;
-static const SecretSchema *schema() { static const SecretSchema s = {"dev.whirlybyte.snuffle", SECRET_SCHEMA_NONE, {{"database", SECRET_SCHEMA_ATTRIBUTE_STRING}}, 0, 0, 0, 0, 0, 0, 0, 0}; return &s; }
 QString password(const DbConfig &c) {
     { QMutexLocker l(&mtx); if (auto i = session.constFind(c.id()); i != session.cend()) return *i; }
     if (!c.save || !useKeyring) return {};
-    char *p = secret_password_lookup_sync(schema(), nullptr, nullptr, "database", c.id().toUtf8().constData(), nullptr);
-    QString r = QString::fromUtf8(p); if (p) secret_password_free(p);
-    return r;
+    return Secrets::get(c.id());
 }
 QString remember(const DbConfig &c, const QString &pw) {
     { QMutexLocker l(&mtx); session[c.id()] = pw; }
     if (!c.save || !useKeyring) return {};
-    GError *e = nullptr;
-    secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, ("Snuffle: " + c.name).toUtf8().constData(), pw.toUtf8().constData(), nullptr, &e, "database", c.id().toUtf8().constData(), nullptr);
-    QString r = e ? L("The password could not be saved: %1").arg(QString::fromUtf8(e->message)) : QString();
-    if (e) g_error_free(e);
-    return r;
+    const QString e = Secrets::set(c.id(), "Snuffle: " + c.name, pw);
+    return e.isEmpty() ? e : L("The password could not be saved: %1").arg(e);
 }
-void forget(const DbConfig &c) { { QMutexLocker l(&mtx); session.remove(c.id()); } if (c.save && useKeyring) secret_password_clear_sync(schema(), nullptr, nullptr, "database", c.id().toUtf8().constData(), nullptr); }
+void forget(const DbConfig &c) { { QMutexLocker l(&mtx); session.remove(c.id()); } if (c.save && useKeyring) Secrets::remove(c.id()); }
 }

@@ -4,7 +4,7 @@ import glob, json, os, re, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 STR = r'"((?:[^"\\\n]|\\.)*)"'
 un = lambda s: s.replace("\\n", "\n").replace('\\"', '"')
-src = {f: open(f).read() for f in glob.glob("src/*.cpp") + ["src/branding.h", "main.cpp"]}
+src = {f: open(f).read() for f in glob.glob("src/*.cpp") + glob.glob("mac/*.cpp") + ["src/branding.h", "main.cpp"]}
 used = {un(x) for s in src.values() for x in re.findall(r"\bL\(" + STR, s)}
 # Tables that are translated when they are shown
 same = set()

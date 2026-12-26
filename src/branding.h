@@ -3,7 +3,11 @@
 namespace Brand {
 inline constexpr const char *app = "Snuffle";
 inline constexpr const char *version = "0.8.1";
+#ifdef SNUFFLE_LITE
+inline constexpr const char *claim = "Git and databases in one small app";
+#else
 inline constexpr const char *claim = "The fast file manager for Linux";
+#endif
 inline constexpr const char *author = "DerDieDasLian";
 inline constexpr const char *homeUrl = "https://whirlybyte.dev";
 inline constexpr const char *project = "Since Us";     // Hauptprojekt, erscheint unter "Mehr von mir"

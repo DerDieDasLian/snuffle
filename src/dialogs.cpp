@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QTextLayout>
 #include <QFormLayout>
+#include <QInputDialog>
 #include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
@@ -19,6 +20,7 @@
 #include <QPainterPath>
 #include <QShortcut>
 #include <QWindow>
+#include <cstdio>
 bool isTiling() { QString d = qEnvironmentVariable("XDG_CURRENT_DESKTOP").toLower(); return d.contains("niri") || d.contains("sway") || d.contains("hyprland") || d.contains("river"); }
 bool framelessWanted() { QString s = cfgS("windowStyle"); return s == "mac" || s == "right" || s == "none" || (s == "auto" && isTiling()); }
 bool lightsRight() { QString s = cfgS("windowStyle"); return s == "right" || (s != "mac" && cfgS("look") != "mac"); }
@@ -107,3 +109,15 @@ bool ask(QWidget *p, const QString &title, const QString &text, const QString &y
     Alert a(danger ? Alert::Warning : Alert::Question, title, text, p); a.add(L("Cancel"), !sure); a.add(yes, sure); return a.run() == 1;
 }
 void tell(QWidget *p, const QString &title, const QString &text, bool warn) { Alert a(warn ? Alert::Warning : Alert::Info, title, text, p); a.add(L("OK"), true); a.run(); }
+int askpass(const QString &q) {
+    Theme::apply(*qApp);
+    if (q.contains("yes/no")) {
+        std::puts(ask(nullptr, L("Unknown server"), q, L("Trust")) ? "yes" : "no");
+        return 0;
+    }
+    bool ok, user = q.startsWith("Username");
+    QString a = QInputDialog::getText(nullptr, L("Sign in"), q, user ? QLineEdit::Normal : QLineEdit::Password, {}, &ok);
+    if (!ok) return 1;
+    std::puts(a.toUtf8().constData());
+    return 0;
+}

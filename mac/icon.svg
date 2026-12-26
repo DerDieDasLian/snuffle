@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+<defs><linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27513D"/><stop offset="1" stop-color="#0E1F19"/></linearGradient></defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#plate)"/>
+<svg x="212" y="200" width="600" height="600" viewBox="0 0 128 128">@CRITTER@</svg>
+</svg>

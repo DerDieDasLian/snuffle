@@ -36,8 +36,8 @@ private:
     QWidget *buildToolbar(); void buildActions(); void rebuildSidebar(); void activate(Pane *p); void hook(Pane *p);
     void refreshUi(); void applyPrefs(const QString &key); void refreshIcons(); void refreshActive(); void scanRepos(); void showUpdate(); void restart(); void updatePreview(); void openFile(const QString &path); void showMenu(QPoint g); void sideMenu(QPoint p);
     void sideOpen(QListWidgetItem *i); void copyToClipboard(bool cut); void paste(); void newFolder(); void rename();
-    void toggleTag(const QString &t); void toOther(bool move); void addServer(); void addRepo(); void takeRepo(const QString &root, bool open); void initRepo(const QString &dir, const QString &link, const Git::GhRepo *hub = nullptr); void publishRepo(); void publish(const QString &root, const Git::GhRepo &r); void addDb(const struct DbConfig &old);
-    void addDb(); void help();
+    void toggleTag(const QString &t); void toOther(bool move); void addServer(); void takeRepo(const QString &root, bool open); void addDb(const struct DbConfig &old);
+    void addDb(); void help(); class Repos *m_reposUi;
     void fitPanel(); void removeForever(); void terminal(); void error(const QString &title, const QString &text); void trash();
     void saveList(const char *key, const QStringList &l) const;
     QAction *add(const QString &id, const QString &text, const QList<QKeySequence> &keys, std::function<void()> fn, const QString &icon = {});
