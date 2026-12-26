@@ -2,7 +2,7 @@
 // Alles, was Namen und Herkunft betrifft, steht nur hier. Leere Links werden in der App nicht angezeigt.
 namespace Brand {
 inline constexpr const char *app = "Snuffle";
-inline constexpr const char *version = "0.7.2";
+inline constexpr const char *version = "0.7.3";
 inline constexpr const char *claim = "The fast file manager for Linux";
 inline constexpr const char *author = "DerDieDasLian";
 inline constexpr const char *homeUrl = "https://whirlybyte.dev";

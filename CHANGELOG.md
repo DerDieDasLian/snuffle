@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+- **Trash on fresh systems:** deleting and replacing files uses the trash even if no app has created its folder yet.
+- **File chooser:** switching it off no longer leaves an empty settings file behind.
+- **PDFs:** if Poppler is too old for editing, Snuffle now says which version it needs. Debian 12 and 13 and Ubuntu 24.04 can only view PDFs.
+
 ## 0.7.2
 
 - **Faster start:** the window is there about a fifth sooner.

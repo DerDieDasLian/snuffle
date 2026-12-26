@@ -40,7 +40,7 @@
   "The pages could not be rearranged": "Die Seiten ließen sich nicht neu ordnen",
   "The PDF could not be processed": "Die PDF ließ sich nicht verarbeiten",
   "Saved as “%1”": "Gesichert als „%1“",
-  "Install “poppler-glib” to edit PDF files": "Installiere „poppler-glib“, um PDFs zu bearbeiten",
+  "Editing PDF files needs “poppler-glib” 25.06 or newer": "PDFs bearbeiten braucht „poppler-glib“ 25.06 oder neuer",
   "This took too long": "Das hat zu lange gedauert",
   "The old version could not be moved to the trash, so nothing was changed": "Die alte Version ließ sich nicht in den Papierkorb legen, deshalb wurde nichts geändert",
   "Could not save. The new version is here: %1": "Sichern hat nicht geklappt. Die neue Version liegt hier: %1",

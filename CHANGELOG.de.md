@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+- **Papierkorb auf frischen Systemen:** Löschen und Ersetzen nutzt den Papierkorb auch dann, wenn noch keine App seinen Ordner angelegt hat.
+- **Dateiauswahl:** Beim Ausschalten bleibt keine leere Einstellungsdatei mehr liegen.
+- **PDFs:** Ist Poppler zu alt zum Bearbeiten, sagt Snuffle jetzt, welche Version es braucht. Unter Debian 12, Debian 13 und Ubuntu 24.04 lassen sich PDFs nur ansehen.
+
 ## 0.7.2
 
 - **Schnellerer Start:** Das Fenster ist rund ein Fünftel früher da.

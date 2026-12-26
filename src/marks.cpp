@@ -79,7 +79,7 @@ QString take(char *s) { QString r = QString::fromUtf8(s); g_free(s); return r; }
 }
 QJsonObject pdfTool(const QJsonObject &in) {
     auto &a = pop(); auto bad = [](const QString &e) { return QJsonObject{{"error", e}}; };
-    if (!a.ok) return bad(L("Install “poppler-glib” to edit PDF files"));
+    if (!a.ok) return bad(L("Editing PDF files needs “poppler-glib” 25.06 or newer"));
     GError *err = nullptr; void *doc = a.open(QUrl::fromLocalFile(in["file"].toString()).toEncoded().constData(), nullptr, &err);
     if (!doc) { QString e = err ? QString::fromUtf8(err->message) : QString(); g_clear_error(&err); return bad(e); }
     const int n = a.count(doc); const QString op = in["op"].toString(); QJsonObject out; QHash<int, void *> pages;
