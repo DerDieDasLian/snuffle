@@ -58,7 +58,7 @@ Window::Window() {
     // Kopf: Name, Ort und was man damit tun kann
     m_head = new QWidget; m_head->setObjectName("toolbar"); m_head->setAttribute(Qt::WA_StyledBackground);
     m_title = new QLabel; m_title->setObjectName("title"); m_title->setTextFormat(Qt::PlainText); m_sub = new QLabel; m_sub->setObjectName("dim"); m_sub->setTextFormat(Qt::PlainText); m_sub->setContentsMargins(10, 0, 0, 0); m_sub->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    auto tool = [this](const QString &tip) { auto *b = new Tool; b->setToolTip(tip); b->setAccessibleName(tip); b->setIconSize({18, 18}); return b; };
+    auto tool = [](const QString &tip) { auto *b = new Tool; b->setToolTip(tip); b->setAccessibleName(tip); b->setIconSize({18, 18}); return b; };
     m_finder = tool(L("Show in Finder")); m_term = tool(L("Open in Terminal")); m_reload = tool(L("Reload"));
     auto *hl = new QHBoxLayout(m_head); hl->setContentsMargins(8, 10, 12, 10); hl->setSpacing(4); auto *names = new QVBoxLayout; names->setSpacing(1); names->addWidget(m_title); names->addWidget(m_sub); hl->addLayout(names, 1); for (auto *b : {m_finder, m_term, m_reload}) hl->addWidget(b);
     connect(m_finder, &QToolButton::clicked, this, [this] { m_act["finder"]->trigger(); }); connect(m_term, &QToolButton::clicked, this, [this] { m_act["terminal"]->trigger(); }); connect(m_reload, &QToolButton::clicked, this, [this] { m_act["reload"]->trigger(); });

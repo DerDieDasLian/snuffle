@@ -21,6 +21,7 @@ cp -L "$brew/opt/mariadb-connector-c/lib/mariadb/libmariadb.3.dylib" $app/Conten
 plugins=$(find -L "$brew/opt/mariadb-connector-c" -name 'caching_sha2_password.so' -exec dirname {} \; | head -1)
 for p in caching_sha2_password sha256_password mysql_clear_password client_ed25519 dialog; do [ ! -f "$plugins/$p.so" ] || cp -L "$plugins/$p.so" $app/Contents/PlugIns/mariadb/; done
 chmod -R u+w $app/Contents/Frameworks $app/Contents/PlugIns
+install_name_tool -id @rpath/libmariadb.3.dylib $app/Contents/Frameworks/libmariadb.3.dylib
 extra=(-executable=$app/Contents/Frameworks/libmariadb.3.dylib)
 for p in $app/Contents/PlugIns/mariadb/*.so; do extra+=("-executable=$p"); done
 macdeployqt $app -verbose=1 "${extra[@]}"

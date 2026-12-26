@@ -28,6 +28,7 @@ jobs:
       - name: Build the app
         run: ./mac/pack.sh
       - name: Build and run the tests
+        if: ${{ !cancelled() }}
         run: |
           brew=$(brew --prefix)
           export PKG_CONFIG_PATH="$brew/opt/libpq/lib/pkgconfig:$brew/opt/openssl@3/lib/pkgconfig:$brew/opt/sqlite/lib/pkgconfig"

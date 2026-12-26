@@ -16,6 +16,7 @@ const Def defs[7] = {{"Red", "#ff5f57"}, {"Orange", "#ff9f2e"}, {"Yellow", "#f5c
                      {"Blue", "#3d9bff"}, {"Purple", "#bf6ae0"}, {"Gray", "#98989d"}};
 static const char *kAttr = "user.xdg.tags";
 #ifdef __APPLE__ // dort mit zwei Angaben mehr
+#undef ENODATA
 #define ENODATA ENOATTR
 static ssize_t getxattr(const char *p, const char *n, void *b, size_t l) { return ::getxattr(p, n, b, l, 0, 0); }
 static int setxattr(const char *p, const char *n, const void *b, size_t l, int f) { return ::setxattr(p, n, b, l, 0, f); }
