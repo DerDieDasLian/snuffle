@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- **Faster start:** the window is there about a fifth sooner.
+- **Faster copying:** big files get to another drive about a tenth faster.
+- **Less memory:** after a big folder, Snuffle gives the memory it no longer needs back to the system.
+
 ## 0.7.1
 
 - **Quick Look:** the window takes the size of the picture or video again. Under Wayland some desktops, such as niri, put the old size back right after it opened.

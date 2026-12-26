@@ -164,7 +164,9 @@ void Theme::fixFonts() {
     const QFont f = QApplication::font();
     for (auto c : {"QLabel", "QAbstractItemView", "QListView", "QListBox", "QHeaderView", "QPushButton", "QToolButton", "QCheckBox", "QRadioButton", "QMenu", "QMenuBar", "QMenuItem", "QTipLabel", "QStatusBar", "QMessageBox", "QTitleBar", "QComboMenuItem", "QComboLineEdit"}) if (QApplication::font(c) != f) QApplication::setFont(f, c);
 }
-void Theme::apply(QApplication &app) {
+static QString late;
+void Theme::applyLate(QApplication &app) { if (!late.isEmpty()) app.setStyleSheet(std::exchange(late, {})); }
+void Theme::apply(QApplication &app, bool now) {
     QString mode = cfgS("theme");
     // 1 = Qt::ColorScheme::Light, die Eigenschaft gibt es ab Qt 6.5
     bool dark = mode == "dark" || (mode == "auto" && app.styleHints()->property("colorScheme").toInt() != 1);
@@ -218,7 +220,7 @@ void Theme::apply(QApplication &app) {
     QString s = R"(
 QToolTip{background:@side;color:@text;border:1px solid @line;padding:3px 6px}
 #toolbar{background:@bar} #sidewrap{background:@side;border-right:1px solid @line}
-#title{font-weight:700;font-size:@bigpt}
+#title{font-weight:700;padding:0 8px;font-size:@bigpt}
 QToolButton{border:none;border-radius:6px;padding:5px}
 QToolButton:hover{background:@field} QToolButton:checked,QToolButton:pressed{background:@inactive}
 QToolButton:focus{border:1px solid @accent;padding:4px}
@@ -307,5 +309,5 @@ QCheckBox::indicator,QListView::indicator{border:2px solid @dim;border-radius:5p
     const std::pair<const char *, QColor> v[] = {{"@pill", flat ? cur.field : mix(cur.bar, dark ? Qt::white : Qt::black, dark ? 0.05 : 0.035)}, {"@edge", flat ? cur.line : mix(cur.bar, dark ? Qt::white : Qt::black, dark ? 0.11 : 0.09)}, {"@press", mix(cur.bar, dark ? Qt::white : Qt::black, dark ? 0.18 : 0.14)}, {"@alt", cur.alt}, {"@card", flat ? cur.bg : dark ? QColor("#262628") : QColor("#f7f7f8")}, {"@bar", cur.bar}, {"@bg", cur.bg}, {"@text", cur.text}, {"@line", cur.line}, {"@inactive", cur.inactive}, {"@accent", cur.accent}, {"@field", cur.field}, {"@side", cur.side}, {"@dim", cur.dim}, {"@tint", cur.tint}};
     for (auto &[k, c] : v) s.replace(k, c.name());
     if (cfgB("userStyle")) { QFile u(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/snuffle/style.qss"); if (u.open(QIODevice::ReadOnly)) s += QString::fromUtf8(u.read(200000)); }
-    app.setStyleSheet(s);
+    if (now) { late.clear(); app.setStyleSheet(s); } else late = s;
 }

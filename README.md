@@ -15,7 +15,7 @@ Snuffle sniffs out your files, repos, servers and databases, all in one small na
 
 ## Why Snuffle
 
-- **It opens right away.** The window is there in 76 ms, and a folder with 100,000 files is ready in 0.25 seconds. [Compared with Dolphin, Nautilus and others](#numbers).
+- **It opens right away.** The window is there in 61 ms, and a folder with 100,000 files is ready in 0.2 seconds. [Compared with Dolphin, Nautilus and others](#numbers).
 - **It looks like Finder, on Linux.** Unfolding folders, path bar, coloured tags, light and dark. One clean list view instead of five half-used ones.
 - **Or not like Finder at all.** “Flat” has its own colours, line icons and window buttons on the right. “Expressive” follows Material 3, with round shapes and colours made from your accent.
 - **Look inside with the space bar.** Pictures, videos, music, PDFs and text open in Quick Look. Press `E` to draw, highlight, crop, fill in forms or rearrange PDF pages. [Limits](#quick-look).
@@ -144,20 +144,33 @@ Saving replaces the file and moves the old version to the trash. If there is no 
 
 ## Numbers
 
-Snuffle 0.7.0 next to other file managers, measured on 26 December 2026. The best value in each column is bold.
+Snuffle 0.7.2 next to other file managers, measured on 26 December 2026. Less is better, the best value in each column is bold.
 
 | | Start | Memory | Open 100,000 files | Memory with 100,000 files |
 | --- | ---: | ---: | ---: | ---: |
-| **Snuffle 0.7.0** | 76 ms | 29 MB | **0.25 s** | **64 MB** |
-| Dolphin 26.12.0 | 100 ms | 46 MB | 0.98 s | 161 MB |
-| Nautilus 51.2 | 292 ms | 95 MB | 1.7 s | 272 MB |
-| PCManFM-Qt 2.5.0 | **48 ms** | **20 MB** | 1.8 s | 431 MB |
-| Thunar 4.20.11 | 163 ms | 32 MB | 5.5 s | 341 MB |
-| Nemo 6.8.7 | 295 ms | 38 MB | 8.3 s | 462 MB |
+| **Snuffle 0.7.2** | 61 ms | 29 MB | **0.20 s** | **64 MB** |
+| Dolphin 26.12.0 | 99 ms | 47 MB | 1.2 s | 161 MB |
+| Nautilus 51.2 | 289 ms | 96 MB | 1.7 s | 272 MB |
+| PCManFM-Qt 2.5.0 | **47 ms** | **20 MB** | 1.7 s | 431 MB |
+| Thunar 4.20.11 | 162 ms | 32 MB | 5.5 s | 341 MB |
+| Nemo 6.8.7 | 293 ms | 39 MB | 8.1 s | 463 MB |
 
-The same on a normal desktop with visible windows (niri, two monitors), opening `/usr/bin` with its 3,468 programs, until everything is loaded: Snuffle 0.08 s, PCManFM-Qt 0.37 s, Thunar 0.51 s, Dolphin 0.55 s, Nautilus 0.92 s, Nemo 1.3 s. The other values were close to the table there too: Snuffle needed 86 ms to start and 0.28 s for 100,000 files.
+### Everyday use
 
-How this was measured:
+The same versions, controlled with real key presses:
+
+| | Open `/usr/bin` by path | Copy 1,000 files | Copy 1 GB to another file system | Move 1,000 files to the trash | Processor time for 20 pages | Memory afterwards |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Snuffle** | **13 ms** | 36 ms | 206 ms | **42 ms** | **78 ms** | **39 MB** |
+| Dolphin | 241 ms | **29 ms** | **200 ms** | 761 ms | 487 ms | 80 MB |
+| Nautilus | 538 ms | 50 ms | **200 ms** | 110 ms | 407 ms | 133 MB |
+| PCManFM-Qt | 24 ms | 47 ms | **200 ms** | 114 ms | 139 ms | 64 MB |
+| Thunar | 383 ms | 1227 ms | 206 ms | 895 ms | 197 ms | 57 MB |
+| Nemo | 775 ms | 56 ms | 203 ms | 102 ms | 218 ms | 70 MB |
+
+Median of 5 runs on an invisible sway desktop. Opening `/usr/bin` (about 3,500 entries) counts from pressing Enter until the program is done, accurate to about 10 ms. The 1,000 files (31 MB) stay on one Btrfs disk, where a program can share the data instead of copying it. The 1 GB file goes to a RAM disk, so a real disk will be slower for all of them. Programs ran with their default view: a list in Snuffle, icons in the others. Searching, renaming, previews and the mouse are not part of this.
+
+### How the first table was measured
 
 - **Computer:** Intel Core i5-13400F, 32 GB of memory, GeForce RTX 4060 Ti, Arch-based Linux 7.3.9, Qt 6.12.1, GTK 4.24.2. Every program ran with fresh settings in its own session on an invisible Wayland desktop (Weston).
 - **Start:** from the command to the first drawn frame, in an empty folder. Median of 20 starts, with files already cached by the system.
@@ -165,7 +178,28 @@ How this was measured:
 - **Memory:** proportional set size (PSS), which splits shared libraries between the programs that use them. System monitors often show more. For Snuffle that is 67 MB resident memory (RSS) in an empty folder.
 - **What it leaves out:** a first start after booting, slow disks, network folders and previews. Other computers and versions will give other numbers.
 
-The script is [tests/compare.py](tests/compare.py), so you can check this yourself.
+### Why others win some of these
+
+Snuffle is not first everywhere, and here is why:
+
+- **PCManFM-Qt starts faster (47 against 61 ms).** Even an almost empty Qt window needs 22 ms on this computer, Snuffle 45 ms (both without a screen, so less than in the table). About 6 of the extra 23 ms pass before Snuffle's own code runs. That is where Linux loads it with its libraries, including the ones for databases, archives and passwords. The other 17 ms mostly build its own look and the window. PCManFM-Qt uses the look of the system and has fewer built-in features, which is probably the reason. I did not measure inside it.
+- **PCManFM-Qt needs less memory in an empty folder (20 against 29 MB).** Probably for the same reason.
+- **Dolphin copies 1,000 small files faster (29 against 36 ms).** Snuffle writes every file under a temporary name first and renames it when it is complete, so an interrupted copy never leaves half a file under the real name. That costs about 9 ms for 1,000 files. I kept it on purpose.
+- **Copying 1 GB (200 against 206 ms)** is practically the same for all six.
+
+[tests/why.py](tests/why.py) measures the empty window and the temporary names.
+
+### Check it yourself
+
+| What | Script | Every single result |
+| --- | --- | --- |
+| Start | [compare.py](tests/compare.py) `start` | [start.jsonl](tests/results/start.jsonl) |
+| Memory in an empty folder | [compare.py](tests/compare.py) `empty` | [empty.jsonl](tests/results/empty.jsonl) |
+| 100,000 files | [compare.py](tests/compare.py) `many` | [icon view](tests/results/many-icons.jsonl), [list view](tests/results/many-list.jsonl) |
+| Everyday use | [everyday.py](tests/everyday.py) | [everyday.jsonl](tests/results/everyday.jsonl) |
+| The reasons above | [why.py](tests/why.py) | [why.jsonl](tests/results/why.jsonl) |
+
+Each line is one run, and the top of each script explains the names. In the results of `compare.py`, the lines with `"k": 0` only warm up the caches and do not count. The tables show the median of the rest.
 
 ## License
 

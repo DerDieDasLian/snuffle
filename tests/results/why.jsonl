@@ -1,0 +1,4 @@
+{"test": "start", "program": "empty Qt window", "total": 22.4, "inside": 15.0}
+{"test": "start", "program": "snuffle", "total": 45.1, "inside": 32.0}
+{"test": "copy 1000 files", "way": "straight", "ms": 12.9}
+{"test": "copy 1000 files", "way": "temporary name", "ms": 21.3}

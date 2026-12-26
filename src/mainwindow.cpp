@@ -17,6 +17,7 @@
 #include "remote.h"
 #include "tags.h"
 #include "theme.h"
+#include <malloc.h>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -106,6 +107,10 @@ MainWindow::MainWindow(const QString &start) {
     connect(m_side, &QWidget::customContextMenuRequested, this, &MainWindow::sideMenu);
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *n) { for (auto *p : {m_a, m_b}) if (n && p->isAncestorOf(n) && p != m_active) activate(p); });
     m_prevTimer.setSingleShot(true); m_prevTimer.setInterval(50); connect(&m_prevTimer, &QTimer::timeout, this, &MainWindow::updatePreview);
+#ifdef __GLIBC__
+    // Kurz nach dem Laden gibt Snuffle freien Speicher ans System zurueck, sonst behaelt er den Platz des groessten Ordners
+    m_trim.setSingleShot(true); m_trim.setInterval(500); connect(&m_trim, &QTimer::timeout, this, [] { malloc_trim(0); });
+#endif
     m_searchTimer.setSingleShot(true); m_searchTimer.setInterval(140); connect(&m_searchTimer, &QTimer::timeout, this, [this] { m_active->search(m_search->text()); });
     connect(Settings::self(), &Settings::changed, this, &MainWindow::applyPrefs);
     // Per Name statt Typ: das fertige Paket wird mit Qt 6.4 gebaut, das Signal gibt es erst ab 6.5
@@ -257,7 +262,7 @@ void MainWindow::hook(Pane *p) {
     connect(p, &Pane::changed, this, [this, p] { if (p == m_active) refreshUi(); });
     connect(p, &Pane::selectionChanged, this, [this, p] { if (p == m_active) { m_prevTimer.start(); } });
     connect(p->view()->selectionModel(), &QItemSelectionModel::currentChanged, this, [this, p] { if (p == m_active) m_prevTimer.start(); });
-    connect(p, &Pane::loaded, this, [this, p] { if (p == m_active) m_prevTimer.start(); });
+    connect(p, &Pane::loaded, this, [this, p] { if (p == m_active) m_prevTimer.start(); m_trim.start(); });
     connect(p, &Pane::renameWanted, this, &MainWindow::rename);
     connect(p, &Pane::gitChanged, this, [this, p] { if (p != m_active) return; fitPanel(); if (m_act["git"]->isChecked()) m_git->refresh(); });
     connect(p, &Pane::openFile, this, &MainWindow::openFile);
@@ -351,7 +356,7 @@ QWidget *MainWindow::buildToolbar() {
     l->setContentsMargins(12, 9, 14, 9); l->addWidget(m_lightsB); l->addSpacing(4);
     pill(); m_nav[0] = btn("back"); auto *line = new QWidget; line->setObjectName("pillline"); line->setAttribute(Qt::WA_StyledBackground); line->setFixedSize(1, 14); in->addWidget(line); m_nav[1] = btn("forward");
     m_title = new QLabel; m_title->setObjectName("title"); m_title->setTextFormat(Qt::PlainText); m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); m_title->setContentsMargins(8, 0, 8, 0);
+    m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); m_title->setIndent(0);
     l->addWidget(m_title, 1);
     m_agentBtn = new QToolButton; m_agentBtn->setFocusPolicy(Qt::NoFocus); m_agentBtn->setToolTip(L("An AI agent is using Snuffle")); m_agentBtn->setAccessibleName(m_agentBtn->toolTip()); m_agentBtn->hide(); l->addWidget(m_agentBtn); connect(m_agentBtn, &QToolButton::clicked, this, [this] { showSettings("AI agents"); });
     pill(); for (auto [k, id] : {std::pair{"tbUp", "up"}, {"tbMkdir", "mkdir"}, {"tbHidden", "hidden"}, {"tbTerminal", "terminal"}}) m_tb[k] = btn(id);

@@ -44,13 +44,15 @@ int main(int argc, char **argv) {
     if (tr.load("qtbase_" + uiLanguage(), QLibraryInfo::path(QLibraryInfo::TranslationsPath))) app.installTranslator(&tr);
     dressDialogs(app);
     if (qEnvironmentVariableIsSet("SNUFFLE_ASKPASS")) return askpass(app.arguments().value(1)); // Hilfsprogramm fuer git und ssh
-    Theme::apply(app);
-    if (argc == 2 && !std::strcmp(argv[1], "--service")) { if (!startService()) return 1; int rc = app.exec(); std::fflush(nullptr); std::_Exit(rc); }
+    const bool service = argc == 2 && !std::strcmp(argv[1], "--service");
+    Theme::apply(app, service);
+    if (service) { if (!startService()) return 1; int rc = app.exec(); std::fflush(nullptr); std::_Exit(rc); }
     const QString self = app.applicationFilePath(); // vor einem Update merken, danach zeigt /proc auf die alte Datei
     const bool select = argc == 3 && !std::strcmp(argv[1], "--select"); // "Im Ordner zeigen": nur markieren, nie oeffnen
     const QString arg = argc > 1 ? QString::fromLocal8Bit(argv[argc - 1]) : QString();
     MainWindow w(select ? arg.section('/', 0, -2) + '/' : arg);
     if (select) w.active()->go(arg.section('/', 0, -2).isEmpty() ? "/" : arg.section('/', 0, -2), arg.section('/', -1));
+    Theme::applyLate(app);
     w.show();
     if (qEnvironmentVariableIsSet("SNUFFLE_BENCH")) // Startzeit bis zum ersten Leerlauf messen
         QTimer::singleShot(0, [&] { std::printf("start %lld ms\n", static_cast<long long>(t.elapsed())); std::fflush(stdout); });

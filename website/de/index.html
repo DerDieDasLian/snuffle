@@ -70,7 +70,7 @@
 
 <section class="lead">
   <h2>Offen, bevor du wartest</h2>
-  <p>Snuffle ist in C++ geschrieben und zeigt sein Fenster auf meinem PC nach 76 ms. Ein Ordner mit 100.000 Dateien ist nach einer Viertelsekunde fertig. Alles Langsame, zum Beispiel Netzlaufwerke oder große Kopien, läuft im Hintergrund, und das Fenster bleibt bedienbar.</p>
+  <p>Snuffle ist in C++ geschrieben und zeigt sein Fenster auf meinem PC nach 61 ms. Ein Ordner mit 100.000 Dateien ist nach einer Fünftelsekunde fertig. Alles Langsame, zum Beispiel Netzlaufwerke oder große Kopien, läuft im Hintergrund, und das Fenster bleibt bedienbar.</p>
 </section>
 
 <section id="speed" class="speed">
@@ -78,15 +78,17 @@
     <caption>Zeit, bis ein Ordner mit 100.000 Dateien fertig geöffnet ist, weniger ist besser</caption>
     <thead><tr><th scope="col">Programm</th><th scope="col">100.000 Dateien</th><th scope="col">Start</th><th scope="col">Speicher</th></tr></thead>
     <tbody>
-      <tr class="me"><th scope="row">Snuffle</th><td class="took"><i style="--p:0.030"></i><b>0,25 s</b></td><td>76 ms</td><td>29 MB</td></tr>
-      <tr><th scope="row">Dolphin</th><td class="took"><i style="--p:0.118"></i><b>0,98 s</b></td><td>100 ms</td><td>46 MB</td></tr>
-      <tr><th scope="row">Nautilus</th><td class="took"><i style="--p:0.205"></i><b>1,7 s</b></td><td>292 ms</td><td>95 MB</td></tr>
-      <tr><th scope="row">PCManFM-Qt</th><td class="took"><i style="--p:0.217"></i><b>1,8 s</b></td><td>48 ms</td><td>20 MB</td></tr>
-      <tr><th scope="row">Thunar</th><td class="took"><i style="--p:0.663"></i><b>5,5 s</b></td><td>163 ms</td><td>32 MB</td></tr>
-      <tr><th scope="row">Nemo</th><td class="took"><i style="--p:1.000"></i><b>8,3 s</b></td><td>295 ms</td><td>38 MB</td></tr>
+      <tr class="me"><th scope="row">Snuffle</th><td class="took"><i style="--p:0.025"></i><b>0,2 s</b></td><td>61 ms</td><td>29 MB</td></tr>
+      <tr><th scope="row">Dolphin</th><td class="took"><i style="--p:0.148"></i><b>1,2 s</b></td><td>99 ms</td><td>47 MB</td></tr>
+      <tr><th scope="row">Nautilus</th><td class="took"><i style="--p:0.210"></i><b>1,7 s</b></td><td>289 ms</td><td>96 MB</td></tr>
+      <tr><th scope="row">PCManFM-Qt</th><td class="took"><i style="--p:0.210"></i><b>1,7 s</b></td><td>47 ms</td><td>20 MB</td></tr>
+      <tr><th scope="row">Thunar</th><td class="took"><i style="--p:0.679"></i><b>5,5 s</b></td><td>162 ms</td><td>32 MB</td></tr>
+      <tr><th scope="row">Nemo</th><td class="took"><i style="--p:1.000"></i><b>8,1 s</b></td><td>293 ms</td><td>39 MB</td></tr>
     </tbody>
   </table>
-  <p>PCManFM-Qt startet schneller und braucht in einem leeren Ordner weniger Speicher, der Punkt geht also an sie. Gemessen am 26. Dezember 2026 mit aktuellen Versionen auf einem Computer. Start und Speicher gelten für einen leeren Ordner. <a href="https://github.com/DerDieDasLian/snuffle#numbers">So wurde gemessen</a></p>
+  <p>PCManFM-Qt startet schneller und braucht in einem leeren Ordner weniger Speicher. Das liegt wahrscheinlich daran, dass es das Design deines Systems nutzt und weniger eingebaut hat. Snuffle baut sein eigenes Design auf und lädt bei jedem Start seine Teile für Datenbanken, Archive und Passwörter.</p>
+  <p>Dolphin kopiert 1.000 kleine Dateien etwas schneller, in 29 statt 36 ms. Snuffle gibt jeder Datei erst ihren richtigen Namen, wenn sie vollständig ist. So bleibt nach einem Abbruch nie eine halbe Datei liegen, die fertig aussieht.</p>
+  <p>Gemessen am 26. Dezember 2026 mit aktuellen Versionen auf einem Computer. Start und Speicher gelten für einen leeren Ordner. <a href="https://github.com/DerDieDasLian/snuffle#numbers">Alle Tests, Skripte und Einzelergebnisse</a></p>
 </section>
 
 <section id="try" class="try">

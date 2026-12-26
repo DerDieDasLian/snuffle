@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2
+
+- **Schnellerer Start:** Das Fenster ist rund ein Fünftel früher da.
+- **Schnelleres Kopieren:** Große Dateien landen rund ein Zehntel schneller auf einem anderen Laufwerk.
+- **Weniger Speicher:** Nach einem großen Ordner gibt Snuffle Speicher, den es nicht mehr braucht, ans System zurück.
+
 ## 0.7.1
 
 - **Schnellvorschau:** Das Fenster passt sich wieder der Größe von Bild oder Video an. Unter Wayland haben manche Desktops, zum Beispiel niri, direkt nach dem Öffnen die alte Größe wiederhergestellt.

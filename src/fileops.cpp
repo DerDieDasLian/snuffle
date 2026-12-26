@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <linux/fs.h>
 #include <sys/ioctl.h>
+#include <sys/sendfile.h>
 #include <sys/stat.h>
 #include <sys/xattr.h>
 #include <unistd.h>
@@ -108,16 +109,20 @@ static void copyXattrs(int in, int out) {
 static bool copyData(int in, int out, qint64 size, Job &j) {
     qint64 start = j.done;
     if (ioctl(out, FICLONE, in) == 0) { j.done += size; return true; } // btrfs/xfs: sofort, ohne Extra-Platz
-    bool any = false;
-    while (!j.cancel) {
-        ssize_t n = copy_file_range(in, nullptr, out, nullptr, 8 << 20, 0);
-        if (n > 0) { any = true; j.done += n; continue; }
-        if (n == 0 && (any || size == 0)) return true;
-        if (n < 0 && any) return false;
-        break;
+    // Der Kernel kopiert selbst: erst copy_file_range, auf ein anderes Dateisystem sendfile. Klappt beides nicht, von Hand.
+    for (int way = 0; way < 2 && !j.cancel; ++way) {
+        bool any = false;
+        while (!j.cancel) {
+            const ssize_t n = way ? sendfile(out, in, nullptr, 8 << 20) : copy_file_range(in, nullptr, out, nullptr, 8 << 20, 0);
+            if (n > 0) { any = true; j.done += n; continue; }
+            if (n < 0 && errno == EINTR) continue;
+            if (n == 0 && (any || size == 0)) return true;
+            if (n < 0 && any) return false;
+            break;
+        }
     }
     j.done = start;
-    std::vector<char> buf(1 << 20);
+    std::vector<char> buf(256 << 10);
     while (!j.cancel) {
         ssize_t n = read(in, buf.data(), buf.size());
         if (n == 0) return true;

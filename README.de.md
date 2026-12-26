@@ -12,7 +12,7 @@
 
 ## Warum Snuffle
 
-- **Sofort da.** Das Fenster ist in 76 ms da, ein Ordner mit 100.000 Dateien in 0,25 Sekunden fertig. [Vergleich mit Dolphin, Nautilus und anderen](README.md#numbers).
+- **Sofort da.** Das Fenster ist in 61 ms da, ein Ordner mit 100.000 Dateien in 0,2 Sekunden fertig. [Vergleich mit Dolphin, Nautilus und anderen](README.md#numbers).
 - **Sieht aus wie der Finder, läuft auf Linux.** Aufklappbare Ordner, Pfadleiste, farbige Tags, hell und dunkel.
 - **Oder ganz anders.** „Flach“ hat eigene Farben, Linien-Icons und die Fensterknöpfe rechts. „Expressive“ folgt Material 3, mit runden Formen und Farben aus deinem Akzent.
 - **Reinschauen mit der Leertaste.** Bilder, Videos, Musik, PDFs und Text öffnen sich in der Schnellvorschau. Mit `E` kannst du zeichnen, markieren, zuschneiden, Formulare ausfüllen oder PDF-Seiten umsortieren. [Grenzen](README.md#quick-look).
