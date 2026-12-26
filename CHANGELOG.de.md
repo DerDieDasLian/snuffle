@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+
+- **Deine GitHub-Repositories:** „Hinzufügen …“ zeigt jetzt die Repositories aus deinem GitHub-Konto, auch private und geteilte. Suchen, auswählen, und Snuffle klont es. Das läuft wie das Hochladen über `gh`.
+- **Ersetzen ohne Papierkorb:** Kann die alte Version nicht in den Papierkorb, etwa auf manchen Laufwerken und Servern, fragt Snuffle jetzt noch einmal nach, bevor es sie löscht.
+
 ## 0.8.0
 
 - **Repositories hinzufügen:** „Hinzufügen …“ unter Git-Repositories (oder `Strg+Umschalt+G`) klont von einem Link, legt ein neues Repository an oder nimmt einen vorhandenen Ordner auf. Auch aus dem Browser kopierte Links gehen, und beim Klonen siehst du den Fortschritt und kannst abbrechen.

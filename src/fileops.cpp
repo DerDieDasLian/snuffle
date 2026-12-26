@@ -66,13 +66,14 @@ QString uniqueName(const QString &dir, const QString &name, bool isDir) {
     }
 }
 
-Conflict Job::ask(const QString &name) {
-    if (remembered >= 0) return Conflict(remembered);
+Conflict Job::ask(const QString &name, bool noTrash) {
+    int &mem = noTrash ? rememberedGone : remembered;
+    if (mem >= 0) return Conflict(mem);
     Conflict r = Conflict::Abort;
     bool all = false;
-    QMetaObject::invokeMethod(ops, [&] { if (ops->onConflict) r = ops->onConflict(name, &all); }, Qt::BlockingQueuedConnection);
+    QMetaObject::invokeMethod(ops, [&] { if (auto &f = noTrash ? ops->onNoTrash : ops->onConflict) r = f(name, &all); }, Qt::BlockingQueuedConnection);
     if (r == Conflict::Abort) cancel = true;
-    else if (all) remembered = int(r);
+    else if (all) mem = int(r);
     return r;
 }
 QString Job::password(const QString &a) {
@@ -209,6 +210,10 @@ static void transferOne(const QString &src, const QString &destDir, bool move, J
             // Ziel, das die Quelle enthaelt, darf nie ersetzt werden
             if (realSrc.startsWith(join(realDest, name) + '/')) { j.fail(name, L("The target contains the source")); return; }
             if (!QFile::moveToTrash(dst)) {
+                const Conflict c = j.ask(name, true);
+                if (c == Conflict::Abort) return;
+                if (c == Conflict::Skip) { j.done += measure(src, j); return; }
+                if (c == Conflict::KeepBoth) { dst = join(destDir, uniqueName(destDir, name, isDir)); break; }
                 backup = tempName(destDir);
                 if (renameSafe(enc(dst), enc(backup)) != 0) { j.fail(name, why()); return; }
             }
@@ -249,7 +254,7 @@ JobPtr Ops::start(const QString &title, std::function<void(Job &)> fn) {
     return j;
 }
 void Ops::cancelAndWait() {
-    onConflict = nullptr; onPassword = nullptr;
+    onConflict = onNoTrash = nullptr; onPassword = nullptr;
     for (auto &j : m_jobs) j->cancel = true;
     while (!m_jobs.isEmpty()) QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, 100);
 }

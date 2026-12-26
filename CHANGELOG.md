@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1
+
+- **Your GitHub repositories:** “Add …” can now list the repositories of your GitHub account, private and shared ones too. Search, pick one, and Snuffle clones it. This uses `gh`, like publishing does.
+- **Replacing without a trash:** if the old version cannot go to the trash, for example on some drives and servers, Snuffle now asks again before it deletes it.
+
 ## 0.8.0
 
 - **Add repositories:** “Add …” under Git repositories (or `Ctrl+Shift+G`) clones from a link, creates a new repository, or adds a folder you already have. Links copied from the browser work too, and cloning shows its progress and can be cancelled.

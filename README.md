@@ -69,7 +69,7 @@ make install      # installs to ~/.local, no root needed
 
 On Debian and Ubuntu the packages are `g++ make pkg-config git qmake6 qt6-base-dev libqt6svg6-dev libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev`.
 
-Optional, for previews: `poppler` (PDF), `poppler-glib` (edit and search PDFs), `mpv` (play video and music), `ffmpegthumbnailer` (video), `ffmpeg` (music covers). For Windows shares: `gvfs-smb`. To create repositories on GitHub: `github-cli` (`gh`). For MySQL and MariaDB: `mariadb-libs`.
+Optional, for previews: `poppler` (PDF), `poppler-glib` (edit and search PDFs), `mpv` (play video and music), `ffmpegthumbnailer` (video), `ffmpeg` (music covers). For Windows shares: `gvfs-smb`. To list and create repositories on GitHub: `github-cli` (`gh`). For MySQL and MariaDB: `mariadb-libs`.
 
 Start it with `snuffle`, or `./snuffle` without installing.
 

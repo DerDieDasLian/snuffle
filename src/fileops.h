@@ -13,11 +13,11 @@ struct Job {
     std::atomic<qint64> done{0}, total{0};
     std::atomic<int> percent{-1}; // statt done/total, wenn nur ein Anteil bekannt ist
     QStringList errors; // nur im Arbeits-Thread beschrieben, danach in der GUI gelesen
-    int remembered = -1;
+    int remembered = -1, rememberedGone = -1;
     bool sync = false;
     Ops *ops = nullptr;
     void fail(const QString &what, const QString &why) { errors << what + ": " + why; }
-    Conflict ask(const QString &name);
+    Conflict ask(const QString &name, bool noTrash = false);
     QString password(const QString &archive);
 };
 using JobPtr = std::shared_ptr<Job>;
@@ -36,7 +36,7 @@ public:
     QList<JobPtr> active() const { return m_jobs; }
     void cancelAndWait();
     // Rueckfragen, laufen im GUI-Thread
-    std::function<Conflict(const QString &name, bool *forAll)> onConflict;
+    std::function<Conflict(const QString &name, bool *forAll)> onConflict, onNoTrash; // onNoTrash: Ersetzen wuerde die alte Version endgueltig loeschen
     std::function<QString(const QString &archive)> onPassword;
 signals:
     void started();

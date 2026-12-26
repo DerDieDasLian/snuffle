@@ -20,6 +20,8 @@ QString nameOf(const QString &link);   // Ordnername wie bei git clone
 QString clone(const QString &link, const QString &dest, std::function<bool(int)> tick); // im Hintergrund; tick(Prozent) liefert false zum Abbrechen; Fehlertext oder leer
 // GitHub ueber dessen eigenes Programm gh; Snuffle sieht das Token nie
 void ghReady(QObject *ctx, std::function<void(QString)> done); // leer, sonst was fehlt
+struct GhItem { QString name, about, link; bool hidden = false; };
+void ghList(QObject *ctx, std::function<void(QList<GhItem>, QString)> done); // eigene und geteilte Repositories, zuletzt geaenderte zuerst
 struct GhRepo { QString name, about; bool open = false; };
 QString ghCreate(const QString &root, const GhRepo &r, std::function<bool(int)> tick); // im Hintergrund: anlegen, verbinden, hochladen; Fehlertext oder leer
 QStringList scan(const QString &base, int depth); // lokale Repositories finden, laeuft im Hintergrund

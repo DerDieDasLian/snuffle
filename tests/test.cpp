@@ -105,6 +105,20 @@ private slots:
         QCOMPARE(ls(r + "/z"), QStringList({"a Kopie.txt", "a.txt"}));
         QCOMPARE(get(QDir::homePath() + "/.local/share/Trash/files/a.txt"), "alt");
     }
+    // Ohne Papierkorb wird die alte Version nur nach einer zweiten Rueckfrage geloescht
+    void replaceWithoutTrash() {
+        const QString dir = r + "/z"; const QByteArray info = (QDir::homePath() + "/.local/share/Trash").toUtf8(); // unlesbarer Papierkorb
+        put(r + "/a.txt", "neu"); put(r + "/b.txt", "neu"); put(dir + "/probe", "x"); QVERIFY(QFile::moveToTrash(dir + "/probe"));
+        struct Lock { QByteArray d; Lock(QByteArray x) : d(x) { chmod(d, 0); } ~Lock() { chmod(d, 0700); } } lock(info);
+        put(dir + "/probe", "x"); QVERIFY(!QFile::moveToTrash(dir + "/probe")); QFile::remove(dir + "/probe");
+        int asked = 0; bool forAll = false; auto *o = Ops::self(); o->onConflict = [](auto, bool *all) { *all = true; return Conflict::Replace; };
+        auto with = [&](Conflict c) { asked = 0; put(dir + "/a.txt", "alt"); put(dir + "/b.txt", "alt"); o->onNoTrash = [&, c](auto, bool *all) { ++asked; *all = forAll; return c; }; o->transfer({r + "/a.txt", r + "/b.txt"}, dir, false); waitOps(); };
+        with(Conflict::Skip); QCOMPARE(asked, 2); QCOMPARE(get(dir + "/a.txt"), "alt"); QCOMPARE(get(dir + "/b.txt"), "alt");
+        with(Conflict::Abort); QCOMPARE(asked, 1); QCOMPARE(get(dir + "/a.txt"), "alt"); QCOMPARE(get(dir + "/b.txt"), "alt");
+        with(Conflict::KeepBoth); QCOMPARE(get(dir + "/a.txt"), "alt"); QCOMPARE(get(dir + "/a Kopie.txt"), "neu");
+        forAll = true; with(Conflict::Replace); QCOMPARE(asked, 1); QCOMPARE(get(dir + "/a.txt"), "neu"); QCOMPARE(get(dir + "/b.txt"), "neu"); QVERIFY(errs.isEmpty());
+        QCOMPARE(ls(dir), QStringList({"a Kopie.txt", "a.txt", "b Kopie.txt", "b.txt"})); o->onNoTrash = nullptr;
+    }
     void noSelfNesting() {
         put(r + "/a/f", "1"); QDir().mkpath(r + "/a/b"); QFile::link(r + "/a/b", r + "/link");
         for (bool mv : {false, true}) for (auto d : {"/a", "/a/b", "/link"}) { Ops::self()->transfer({r + "/a"}, r + d, mv); waitOps(); QCOMPARE(errs.size(), 1); QCOMPARE(get(r + "/a/f"), "1"); }
@@ -228,11 +242,11 @@ private slots:
         form(0, r + "/quelle", r + "/ziel", "voll", false, "repo-voll.png"); QVERIFY(!okOn); QVERIFY(text.contains("nicht leer")); form(0, r + "/quelle", r + "/ziel", "../x", false); QVERIFY(!okOn);
         form(0, r + "/quelle", r + "/ziel", {}, true); QVERIFY(okOn); waitOps(); QTRY_COMPARE(w.left()->loc(), r + "/ziel/quelle"); QCOMPARE(get(r + "/ziel/quelle/f.txt"), "1"); QVERIFY(repo("quelle")); QTRY_COMPARE(w.gitPanel()->state().info.branch, "main");
         // Neu, mit leerem Repository als Ziel: der erste Push geht
-        form(1, r + "/leer.git", r + "/ziel", "neu", true, "repo-neu.png"); QTRY_COMPARE(w.left()->loc(), r + "/ziel/neu"); QVERIFY(repo("neu")); QCOMPARE(g("ziel/neu", {"remote", "get-url", "origin"}), r + "/leer.git"); QCOMPARE(g("ziel/neu", {"symbolic-ref", "--short", "HEAD"}), "main");
+        form(2, r + "/leer.git", r + "/ziel", "neu", true, "repo-neu.png"); QTRY_COMPARE(w.left()->loc(), r + "/ziel/neu"); QVERIFY(repo("neu")); QCOMPARE(g("ziel/neu", {"remote", "get-url", "origin"}), r + "/leer.git"); QCOMPARE(g("ziel/neu", {"symbolic-ref", "--short", "HEAD"}), "main");
         put(r + "/ziel/neu/a", "1"); g("ziel/neu", {"add", "."}); g("ziel/neu", {"commit", "-qm", "erster"}); w.gitPanel()->refresh(); QTRY_COMPARE(w.gitPanel()->state().log.size(), 1); QTRY_VERIFY(!w.gitPanel()->busy()); w.gitPanel()->push(); QTRY_COMPARE(g("leer.git", {"rev-parse", "main"}), g("ziel/neu", {"rev-parse", "main"}));
         // Vorhandener Ordner: ein Unterordner findet das Repository, ein normaler Ordner wird eins und behaelt seine Dateien
-        QDir().mkpath(r + "/quelle/unter"); form(2, {}, r + "/quelle/unter", {}, true); QTRY_COMPARE(w.left()->loc(), r + "/quelle"); form(2, {}, r + "/ziel/voll", {}, true, "repo-ordner.png"); QTRY_COMPARE(w.left()->loc(), r + "/ziel/voll"); QCOMPARE(get(r + "/ziel/voll/x"), "x"); QVERIFY(QFile::exists(r + "/ziel/voll/.git")); QVERIFY(repo("voll"));
-        form(2, {}, r + "/nix", {}, false); QVERIFY(!okOn);
+        QDir().mkpath(r + "/quelle/unter"); form(3, {}, r + "/quelle/unter", {}, true); QTRY_COMPARE(w.left()->loc(), r + "/quelle"); form(3, {}, r + "/ziel/voll", {}, true, "repo-ordner.png"); QTRY_COMPARE(w.left()->loc(), r + "/ziel/voll"); QCOMPARE(get(r + "/ziel/voll/x"), "x"); QVERIFY(QFile::exists(r + "/ziel/voll/.git")); QVERIFY(repo("voll"));
+        form(3, {}, r + "/nix", {}, false); QVERIFY(!okOn);
         // Fehler werden gezeigt und lassen nichts liegen
         QString said; QTimer t; connect(&t, &QTimer::timeout, &w, [&] { if (auto *a = qobject_cast<Alert *>(qApp->activeModalWidget())) { for (auto *l : a->findChildren<QLabel *>()) said += l->text(); a->reject(); } }); t.start(50);
         QDir().mkpath(r + "/keins"); form(0, r + "/keins", r + "/ziel", "kaputt", true); QTRY_VERIFY(!said.isEmpty()); QVERIFY2(said.contains("fatal: "), qPrintable(said)); QVERIFY(!QFile::exists(r + "/ziel/kaputt")); QVERIFY(!repo("kaputt")); QCOMPARE(w.left()->loc(), r + "/ziel/voll");
@@ -244,7 +258,7 @@ private slots:
     // Auf GitHub anlegen, mit einem nachgemachten gh: das echte wird nie aufgerufen
     void gitPublish() {
         put(QDir::homePath() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n"); qputenv("GIT_CONFIG_GLOBAL", (QDir::homePath() + "/.gitconfig").toUtf8()); if (!qEnvironmentVariableIsSet("SNUFFLE_UI")) QApplication::clipboard()->clear();
-        put(r + "/bin/gh", ("#!/bin/sh\ncd '" + r + "'\necho \"$*\" >> gh.log\n[ \"$1\" = auth ] && { [ -e angemeldet ]; exit; }\n[ -e belegt ] && { echo 'GraphQL: Name already exists on this account (createRepository)' >&2; exit 1; }\ngit init -q --bare -b main \"hub/$3.git\" && git -C \"$6\" remote add origin \"$PWD/hub/$3.git\"\n").toUtf8()); chmod((r + "/bin/gh").toUtf8(), 0755);
+        put(r + "/bin/gh", ("#!/bin/sh\ncd '" + r + "'\necho \"$*\" >> gh.log\n[ \"$1\" = auth ] && { [ -e angemeldet ]; exit; }\n[ \"$1\" = config ] && { echo https; exit; }\n[ \"$1\" = api ] && { cat liste; exit; }\n[ -e belegt ] && { echo 'GraphQL: Name already exists on this account (createRepository)' >&2; exit 1; }\ngit init -q --bare -b main \"hub/$3.git\" && git -C \"$6\" remote add origin \"$PWD/hub/$3.git\"\n").toUtf8()); chmod((r + "/bin/gh").toUtf8(), 0755);
         const QByteArray path = qgetenv("PATH"); qputenv("PATH", (r + "/bin:").toUtf8() + path); auto back = qScopeGuard([&] { qputenv("PATH", path); }); QCOMPARE(QStandardPaths::findExecutable("gh"), r + "/bin/gh");
         auto g = [&](const QString &d, QStringList a) { QProcess p; p.start("git", QStringList{"-C", r + '/' + d} + a); p.waitForFinished(); return QString::fromUtf8(p.readAllStandardOutput()).trimmed(); };
         g("", {"init", "-q", "-b", "main", "Mein Projekt"}); put(r + "/Mein Projekt/a", "1"); g("Mein Projekt", {"add", "."}); g("Mein Projekt", {"commit", "-qm", "eins"}); put(r + "/Mein Projekt/b", "2");
@@ -263,10 +277,15 @@ private slots:
         QFile::remove(r + "/gh.log"); form("publish", [](QDialog *d) { d->findChild<QLineEdit *>("about")->setText("--public"); }, true, "hub-privat.png"); b->click(); waitOps(); QTRY_COMPARE(p->state().upstream, "origin/main"); QVERIFY(said.isEmpty());
         QVERIFY2(get(r + "/gh.log").contains("repo create Mein-Projekt --private --source " + (r + "/Mein Projekt").toUtf8() + " --remote origin --description=--public"), get(r + "/gh.log")); QCOMPARE(g("hub/Mein-Projekt.git", {"rev-parse", "main"}), g("Mein Projekt", {"rev-parse", "main"})); QCOMPARE(g("hub/Mein-Projekt.git", {"ls-tree", "--name-only", "main"}), "a"); QVERIFY(!b->isVisibleTo(p));
         // Beim Neuanlegen gleich mit, oeffentlich
-        auto neu = [&](QDialog *d) { d->findChild<QComboBox *>()->setCurrentIndex(1); d->findChild<QLineEdit *>("dir")->setText(r); d->findChild<QLineEdit *>("name")->setText("frisch"); d->findChild<QCheckBox *>("hub")->setChecked(true); d->findChild<QLineEdit *>("dir")->setText(r); d->findChild<QComboBox *>("who")->setCurrentIndex(1); };
+        auto neu = [&](QDialog *d) { d->findChild<QComboBox *>()->setCurrentIndex(2); d->findChild<QLineEdit *>("dir")->setText(r); d->findChild<QLineEdit *>("name")->setText("frisch"); d->findChild<QCheckBox *>("hub")->setChecked(true); d->findChild<QLineEdit *>("dir")->setText(r); d->findChild<QComboBox *>("who")->setCurrentIndex(1); };
         form("addRepo", neu, true, "hub-neu.png"); w.action("addrepo")->trigger(); QVERIFY(okOn); QTRY_COMPARE(w.left()->loc(), r + "/frisch"); waitOps(); QVERIFY(get(r + "/gh.log").contains("repo create frisch --public")); QTRY_COMPARE(p->state().remotes, QStringList{"origin"}); QVERIFY(said.isEmpty());
         // Ohne Haken geht nichts zu GitHub
         QFile::remove(r + "/gh.log"); form("addRepo", [&](QDialog *d) { neu(d); d->findChild<QCheckBox *>("hub")->setChecked(false); d->findChild<QLineEdit *>("name")->setText("lokal"); }, true, "hub-ohne.png"); w.action("addrepo")->trigger(); QTRY_COMPARE(w.left()->loc(), r + "/lokal"); QTest::qWait(200); QVERIFY(!get(r + "/gh.log").contains("create"));
+        // Aus der Liste des Kontos klonen, mit Suche in Name und Beschreibung
+        put(r + "/liste", ("{\"n\":\"ich/anderes\",\"d\":null,\"p\":false,\"s\":\"x\",\"h\":\"/nix/anderes.git\"}\n{\"n\":\"ich/Mein-Projekt\",\"d\":\"Ein Testprojekt\",\"p\":true,\"s\":\"x\",\"h\":\"" + r + "/hub/Mein-Projekt.git\"}\n").toUtf8()); QDir().mkpath(r + "/geholt");
+        form("addRepo", [&](QDialog *d) { d->findChild<QComboBox *>()->setCurrentIndex(1); d->findChild<QLineEdit *>("dir")->setText(r + "/geholt"); auto *l = d->findChild<QListWidget *>("plain"); QTRY_COMPARE(l->count(), 2); QCOMPARE(d->findChild<QLineEdit *>("name")->text(), "anderes"); if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) d->grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + "/hub-liste.png"); d->findChild<QLineEdit *>("find")->setText("testproj"); QVERIFY(l->item(0)->isHidden()); }, true, "hub-suche.png");
+        w.action("addrepo")->trigger(); QVERIFY(okOn); waitOps(); QTRY_COMPARE(w.left()->loc(), r + "/geholt/Mein-Projekt"); QCOMPARE(get(r + "/geholt/Mein-Projekt/a"), "1"); QVERIFY(said.isEmpty());
+        w.left()->go(r + "/lokal"); QTRY_COMPARE(p->state().info.root, r + "/lokal");
         QTRY_VERIFY(b->isVisibleTo(p)); if (!qEnvironmentVariableIsEmpty("SNUFFLE_SHOTS")) w.grab().save(qEnvironmentVariable("SNUFFLE_SHOTS") + "/hub-leiste.png");
     }
     void gitRemote() {

@@ -4,6 +4,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPointer>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -140,6 +142,7 @@ QString nameOf(const QString &l) {
     if (t.endsWith("/.git")) t.chop(5); else if (t.endsWith(".git")) t.chop(4);
     return t.section('/', -1).section(':', -1);
 }
+static const char ghKey[] = "credential.https://github.com.helper=!gh auth git-credential";
 // Wartet auf ein langes Programm und meldet den Fortschritt
 static QString follow(QProcess &p, const QString &prog, const QStringList &args, std::function<bool(int)> tick, bool *stopped = nullptr) {
     p.setStandardInputFile(QProcess::nullDevice()); p.setStandardOutputFile(QProcess::nullDevice());
@@ -158,7 +161,22 @@ static QString follow(QProcess &p, const QString &prog, const QStringList &args,
     return why.isEmpty() ? L("Git reported an error") : why.mid(qMax(0, int(why.size()) - 6)).join('\n');
 }
 QString clone(const QString &l, const QString &dest, std::function<bool(int)> tick) {
-    QProcess p; p.setProcessEnvironment(env()); return follow(p, "git", {"clone", "--progress", "--", l, dest}, tick);
+    QStringList a{"clone", "--progress"}; bool set = false;
+    // Ueber https fragt git sonst nach einem Passwort, das GitHub gar nicht mehr annimmt
+    if (l.startsWith("https://github.com/") && !QStandardPaths::findExecutable("gh").isEmpty() && read("/", {"config", "--get-urlmatch", "credential.helper", "https://github.com"}, &set).trimmed().isEmpty()) a << "-c" << ghKey;
+    QProcess p; p.setProcessEnvironment(env()); return follow(p, "git", a << "--" << l << dest, tick);
+}
+void ghList(QObject *ctx, std::function<void(QList<GhItem>, QString)> done) {
+    auto e = env(); e.insert("GH_PROMPT_DISABLED", "1"); e.insert("GH_HOST", "github.com"); e.insert("NO_COLOR", "1");
+    auto *p = new QProcess(ctx); p->setProcessEnvironment(e); p->setStandardInputFile(QProcess::nullDevice());
+    QObject::connect(p, &QProcess::finished, ctx, [=](int code) {
+        p->deleteLater(); if (code) return done({}, QString::fromUtf8(p->readAllStandardError()).trimmed().right(400));
+        QProcess c; c.start("gh", {"config", "get", "git_protocol", "--host", "github.com"}); const bool ssh = c.waitForFinished(2000) && c.readAllStandardOutput().trimmed() == "ssh";
+        QList<GhItem> r; for (auto &x : p->readAllStandardOutput().split('\n')) if (const auto o = QJsonDocument::fromJson(x).object(); !o.isEmpty()) r << GhItem{o["n"].toString(), o["d"].toString().simplified(), o[ssh ? "s" : "h"].toString(), o["p"].toBool()};
+        done(r, {});
+    });
+    QObject::connect(p, &QProcess::errorOccurred, ctx, [=](QProcess::ProcessError x) { if (x == QProcess::FailedToStart) { done({}, p->errorString()); p->deleteLater(); } });
+    p->start("gh", {"api", "--paginate", "user/repos?per_page=100&sort=pushed", "--jq", ".[] | {n: .full_name, d: .description, p: .private, s: .ssh_url, h: .clone_url}"});
 }
 void ghReady(QObject *ctx, std::function<void(QString)> done) {
     const QString in = L("Sign in to GitHub once: open a terminal and run “gh auth login”.");

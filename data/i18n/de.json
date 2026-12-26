@@ -413,7 +413,9 @@
   "Rename": "Umbenennen",
   "Renames (Finder)": "Benennt um (Finder)",
   "Replace": "Ersetzen",
-  "Replacing moves the old version to the trash if the drive has one. Otherwise it is deleted.": "Beim Ersetzen kommt die alte Version in den Papierkorb, wenn das Laufwerk einen hat. Sonst wird sie gelöscht.",
+  "Replacing moves the old version to the trash if the drive has one. Otherwise Snuffle asks again.": "Beim Ersetzen kommt die alte Version in den Papierkorb, wenn das Laufwerk einen hat. Sonst fragt Snuffle noch einmal nach.",
+  "Delete the old version of “%1” permanently?": "Alte Version von „%1“ endgültig löschen?",
+  "It cannot be moved to the trash here. If you replace it, it is gone for good.": "Sie lässt sich hier nicht in den Papierkorb legen. Wenn du sie ersetzt, ist sie endgültig weg.",
   "Reset this section": "Diesen Bereich zurücksetzen",
   "Reset?": "Zurücksetzen?",
   "Restart": "Neu starten",
@@ -779,5 +781,10 @@
   "Changes without a commit stay on this computer.": "Änderungen ohne Commit bleiben auf diesem Computer.",
   "Also create it on GitHub": "Auch auf GitHub anlegen",
   "This is a repository already. Add it as a folder, then publish it in the Git panel.": "Das ist schon ein Repository. Nimm es als Ordner auf und lade es dann in der Git-Leiste hoch.",
-  "Everyone can see it.": "Alle können es sehen."
+  "Everyone can see it.": "Alle können es sehen.",
+  "From my GitHub account": "Aus meinem GitHub-Konto",
+  "Choose a repository.": "Wähle ein Repository.",
+  "Loading your repositories …": "Deine Repositories werden geladen …",
+  "GitHub did not answer: %1": "GitHub hat nicht geantwortet: %1",
+  "Your account has no repositories yet.": "In deinem Konto gibt es noch keine Repositories."
 }
