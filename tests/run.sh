@@ -4,9 +4,13 @@
 set -eu
 cd "$(dirname "$0")"
 python3 check_i18n.py
-(cd .. && qmake6 && make -j"$(nproc)") > /dev/null # some tests start the program itself
+jobs=$(( ($(nproc) + 1) / 2 ))
+(cd .. && qmake6 && make -j"$jobs" QMAKE_CXXFLAGS_WARN_ON=-w) > /dev/null & # some tests start the program itself
+app=$!
 qmake6 tests.pro > /dev/null
-make -j"$(nproc)" QMAKE_CXXFLAGS_WARN_ON=-w > /dev/null
+make -j"$jobs" > /dev/null 2> build.log || { cat build.log; exit 1; }
+rm -f build.log
+wait "$app"
 export PATH="$PATH:/usr/sbin:$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1)"
 export QT_QPA_PLATFORM="${QT_QPA_PLATFORM-offscreen}"
 tmp=$(mktemp -d /tmp/snuffle-tests.XXXXXX)
@@ -74,7 +78,7 @@ fi
 [ $# -gt 0 ] || set -- $(./test -functions 2>/dev/null | sed -n 's/()$//p')
 mkdir "$tmp/out"
 export tmp
-printf '%s\n' "$@" | xargs -P "$(( ($(nproc) + 1) / 2 ))" -I{} sh -c 'timeout 120 ./test "$1" > "$tmp/out/$1" 2>&1 || echo "$1" >> "$tmp/failed"' _ {} || true
+printf '%s\n' "$@" | xargs -P "$jobs" -I{} sh -c 'timeout 120 ./test "$1" > "$tmp/out/$1" 2>&1 || echo "$1" >> "$tmp/failed"' _ {} || true
 grep -hE '^(PASS|SKIP|FAIL)' "$tmp"/out/* | grep -v 'TestCase()' || true
 if [ -f "$tmp/failed" ]; then
     while read -r t; do echo "--- $t"; tail -40 "$tmp/out/$t"; done < "$tmp/failed"
