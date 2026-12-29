@@ -41,6 +41,8 @@
 #include "../src/theme.h"
 #include "../src/updater.h"
 #include "../src/branding.h"
+#include <QFormLayout>
+#include <QProxyStyle>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTextBrowser>
@@ -963,6 +965,13 @@ private slots:
         // Entf loescht endgueltig und sagt das auch
         QString said; QTimer::singleShot(200, this, [&] { auto *b = qobject_cast<Alert *>(QApplication::activeModalWidget()); if (!b) return; for (auto *x : b->findChildren<QLabel *>()) said += x->text(); b->buttons().last()->click(); }); w.action("trash")->trigger(); QVERIFY2(said.contains("S3"), qPrintable(said)); waitOps(); QVERIFY(!QFile::exists(m + "/bild.png")); QVERIFY(!QFile::exists(m + "/.Trash-1000"));
         w.left()->go(r); QTRY_COMPARE(w.left()->dir(), r); bool done = false; QString err; S3::disconnect(this, S3::Config::from(l[0]), [&](QString e) { err = e; done = true; }); QTRY_VERIFY_WITH_TIMEOUT(done, 20000); QCOMPARE(err, ""); QSettings().setValue("servers", QStringList());
+    }
+    // Manche Desktops malen bunte Symbole auf Abbrechen und OK; Qt setzt sie beim Stilwechsel wieder ein
+    void plainButtons() {
+        struct Icons : QProxyStyle { using QProxyStyle::QProxyStyle; int styleHint(StyleHint h, const QStyleOption *o, const QWidget *w, QStyleHintReturn *r) const override { return h == SH_DialogButtonBox_ButtonsHaveIcons ? 1 : QProxyStyle::styleHint(h, o, w, r); } };
+        const QString was = qApp->style()->name(); qApp->setStyle(new Icons(was)); auto back = qScopeGuard([&] { qApp->setStyle(was); Theme::apply(*qApp); });
+        QDialog d; auto *l = new QFormLayout(&d); d.ensurePolished(); auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); l->addRow(bb);
+        d.show(); QTest::qWait(50); for (auto *b : bb->buttons()) QVERIFY(b->icon().isNull()); Theme::apply(*qApp); QTest::qWait(50); for (auto *b : bb->buttons()) QVERIFY(b->icon().isNull());
     }
     void remote() { // SNUFFLE_URI=ftp://… oder sftp://… auf einen Wegwerf-Server
         QString uri = qEnvironmentVariable("SNUFFLE_URI"); if (uri.isEmpty()) QSKIP("kein Testserver");

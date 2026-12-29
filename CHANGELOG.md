@@ -4,6 +4,7 @@
 
 - **S3 storage as a folder:** connect Hetzner Object Storage, Amazon AWS, Cloudflare R2, Backblaze B2 or any other S3 server under “Connect to server”. Your buckets open in the same list, and copying, renaming and Quick Look work as usual. This needs the program `rclone`, and Snuffle tells you how to install it.
 - **Careful with S3:** a file only counts as copied or moved once the upload is complete. S3 has no trash, so Snuffle asks before it deletes anything there, and it never deletes a whole bucket. Previews only load when you press Space, because many providers charge for traffic.
+- **Dialogs:** no more colourful symbols from the desktop on buttons such as Cancel.
 
 ## 0.9.0
 

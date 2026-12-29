@@ -61,6 +61,8 @@ public:
     bool eventFilter(QObject *o, QEvent *e) override {
         const auto ty = e->type();
         if (ty == QEvent::ApplicationFontChange && o == qApp) Theme::fixFonts(); // Desktop-Schrift wurde im laufenden Betrieb geaendert
+        // Manche Desktops malen dort bunte Symbole. Qt setzt sie bei jedem Stilwechsel neu, deshalb erst danach entfernen
+        if (ty == QEvent::Show || ty == QEvent::StyleChange) if (auto *bb = qobject_cast<QDialogButtonBox *>(o)) { auto plain = [bb] { for (auto *x : bb->buttons()) x->setIcon({}); }; plain(); QMetaObject::invokeMethod(bb, plain, Qt::QueuedConnection); }
         if (ty != QEvent::Polish && ty != QEvent::Resize) return false;
         if (ty == QEvent::Polish) {
             if (auto *m = qobject_cast<QMenu *>(o)) { m->setAttribute(Qt::WA_TranslucentBackground); m->setWindowFlag(Qt::FramelessWindowHint); m->setWindowFlag(Qt::NoDropShadowWindowHint); }
@@ -72,7 +74,6 @@ public:
 private:
     void dress(QDialog *d) {
         const bool bare = framelessWanted();
-        for (auto *b : d->findChildren<QDialogButtonBox *>()) for (auto *x : b->buttons()) x->setIcon({}); // manche Desktops malen dort bunte Symbole
         auto *close = new QShortcut(QKeySequence("Ctrl+W"), d); connect(close, &QShortcut::activated, d, &QDialog::reject);
         if (d->property("own").toBool()) { d->setProperty("dressed", 1); if (bare) d->setWindowFlag(Qt::FramelessWindowHint); return; } // zeichnet seine Titelleiste selbst
         if (auto *l = d->layout()) { l->setContentsMargins(22, bare ? 6 : 20, 22, 20); if (auto *f = qobject_cast<QFormLayout *>(l)) { f->setHorizontalSpacing(16); f->setVerticalSpacing(10); f->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter); } else l->setSpacing(qMax(10, l->spacing())); }
