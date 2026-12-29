@@ -3,7 +3,7 @@
 #include <QPlainTextEdit>
 #include <QTextBlock>
 #include <QWidget>
-class QLabel; class QListWidget; class QPushButton; class QToolButton;
+class QLabel; class ShortLabel; class QListWidget; class QPushButton; class QToolButton;
 struct DiffWant { enum Kind { Work, Commit, Stash, Conflict } kind = Work; QString root; QStringList paths; QString hash, title, sub; QString sideA, sideB; }; // sideA/B: wie die beiden Fassungen bei einem Konflikt heissen
 // Zeigt den Text der Aenderungen; Farben, Zeilennummern und Vorzeichen sind nur gemalt, damit Kopieren sauberen Code liefert
 class DiffText : public QPlainTextEdit {
@@ -57,5 +57,5 @@ private:
     void press(int unit, int value); void showConflict(bool fresh); void choice(); ConflictFile m_conf; QList<int> m_take; QPushButton *m_allA, *m_allB, *m_apply;
     void load(bool fresh); void show(bool fresh);
     DiffWant m_want; Diff m_diff; int m_seq = 0; bool m_loading = false, m_follow = false;
-    QLabel *m_title, *m_sub, *m_count, *m_message, *m_empty; DiffText *m_text; QListWidget *m_list; QWidget *m_body; QPushButton *m_act; QToolButton *m_close;
+    ShortLabel *m_title, *m_sub; QLabel *m_count, *m_message, *m_empty; DiffText *m_text; QListWidget *m_list; QWidget *m_body; QPushButton *m_act; QToolButton *m_close;
 };

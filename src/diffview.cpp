@@ -181,10 +181,22 @@ void DiffText::paintEvent(QPaintEvent *e) {
     }
     QPlainTextEdit::paintEvent(e);
 }
+// Kuerzt mit "…", statt mitten im Wort abzuschneiden; der ganze Text steht dann im Tooltip
+class ShortLabel : public QLabel {
+public:
+    ShortLabel() { setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); setTextFormat(Qt::PlainText); }
+    void setFull(const QString &t, bool path = false) { m_full = t; m_path = path; fit(); } // path: der Dateiname ist wichtiger als der Ordner davor
+protected:
+    void resizeEvent(QResizeEvent *e) override { QLabel::resizeEvent(e); fit(); }
+    void changeEvent(QEvent *e) override { QLabel::changeEvent(e); if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange) fit(); }
+private:
+    void fit() { const int w = contentsRect().width(); QString s = fontMetrics().elidedText(m_full, Qt::ElideRight, w); if (m_path && s != m_full) s = fontMetrics().elidedText(m_full.section('/', -1), Qt::ElideMiddle, w); if (s != text()) setText(s); setToolTip(s == m_full ? QString() : m_full); }
+    QString m_full; bool m_path = false;
+};
 DiffView::DiffView(QWidget *p) : QWidget(p) {
     setObjectName("diffview"); setAttribute(Qt::WA_StyledBackground);
     auto label = [](const char *n) { auto *l = new QLabel; l->setObjectName(n); l->setTextFormat(Qt::PlainText); l->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); return l; };
-    m_title = label("previewname"); m_sub = label("dim"); m_message = label(""); m_message->setWordWrap(true); m_message->setTextInteractionFlags(Qt::TextSelectableByMouse); m_message->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::MinimumExpanding);
+    m_title = new ShortLabel; m_title->setObjectName("previewname"); m_sub = new ShortLabel; m_sub->setObjectName("dim"); m_message = label(""); m_message->setWordWrap(true); m_message->setTextInteractionFlags(Qt::TextSelectableByMouse); m_message->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::MinimumExpanding);
     m_count = new QLabel; m_count->setTextFormat(Qt::RichText); m_empty = new QLabel; m_empty->setObjectName("dim"); m_empty->setAlignment(Qt::AlignCenter);
     m_act = new QPushButton; m_act->setAutoDefault(false); m_allA = new QPushButton; m_allB = new QPushButton; m_apply = new QPushButton(L("Apply")); m_apply->setToolTip(L("Saves the file and marks its conflicts as solved")); for (auto *b : {m_allA, m_allB, m_apply}) b->setAutoDefault(false);
     connect(m_allA, &QPushButton::clicked, this, [this] { choice(); if (m_conf.whole) emit solveWholeWanted(m_want.paths.value(0), false); else { m_take.fill(1); showConflict(false); } });
@@ -211,7 +223,7 @@ void DiffView::keyPressEvent(QKeyEvent *e) { if (e->key() == Qt::Key_Escape) emi
 void DiffView::open(const DiffWant &w) {
     if (w.kind == DiffWant::Conflict && (m_want.kind != w.kind || m_want.paths != w.paths || m_want.root != w.root)) { m_conf = {}; m_take.clear(); }
     m_want = w; for (auto *b : {m_allA, m_allB, m_apply}) b->hide(); m_text->setSides({w.sideA, w.sideB, L("Both")});
-    m_title->setText(w.title); m_title->setToolTip(w.title); m_sub->setText(w.sub); m_message->hide();
+    m_title->setFull(w.title, w.kind == DiffWant::Work || w.kind == DiffWant::Conflict); m_sub->setFull(w.sub); m_message->hide();
     m_act->setVisible(w.kind == DiffWant::Work || w.kind == DiffWant::Commit); m_act->setText(w.kind == DiffWant::Work ? L("Discard …") : L("Undo …")); m_act->setToolTip(w.kind == DiffWant::Work ? L("Back to the last commit") : L("Take back the changes of this commit"));
     load(true);
 }
@@ -249,7 +261,7 @@ void DiffView::showConflict(bool fresh) {
     m_follow = true; m_list->clear(); m_list->parentWidget()->hide(); m_follow = false; m_count->clear(); m_message->hide();
     m_allA->setVisible(pick || m_conf.whole); m_allB->setVisible(pick || m_conf.whole); m_apply->setVisible(pick); m_apply->setEnabled(pick && !left);
     m_allA->setText(m_conf.whole ? (m_conf.hasA ? L("Take: %1") : L("Delete: %1")).arg(m_want.sideA) : L("All: %1").arg(m_want.sideA)); m_allB->setText(m_conf.whole ? (m_conf.hasB ? L("Take: %1") : L("Delete: %1")).arg(m_want.sideB) : L("All: %1").arg(m_want.sideB));
-    m_sub->setText(!pick ? L("Conflict") : left ? L("%1 of %2 conflicts chosen").arg(all - left).arg(all) : L("All conflicts chosen"));
+    m_sub->setFull(!pick ? L("Conflict") : left ? L("%1 of %2 conflicts chosen").arg(all - left).arg(all) : L("All conflicts chosen"));
     m_body->setVisible(pick); m_empty->setVisible(!pick);
     m_empty->setText(m_conf.module ? L("This is a repository of its own. Solve the conflict in a terminal.") : !m_conf.hasA || !m_conf.hasB ? L("One side changed the file, the other one deleted it.") : m_conf.whole ? L("This file can only be taken as a whole.") + "\n" + L("The version in the folder goes to the trash.") : L("There are no conflict marks left. Tick the file under “Changes” if it is right."));
     if (!pick) return;
@@ -266,7 +278,7 @@ void DiffView::show(bool fresh) {
         i->setToolTip(f.path + (what(f).isEmpty() ? QString() : "\n" + what(f)));
     }
     m_list->parentWidget()->setVisible(many); m_text->setFiles(m_diff, many); if (fresh) m_text->setUnit(0, false);
-    if (m_want.kind == DiffWant::Work) m_sub->setText(m_want.sub + (m_text->units().isEmpty() ? QString() : "  ·  " + L("Tick the parts that go into the next commit")));
+    if (m_want.kind == DiffWant::Work) m_sub->setFull(m_want.sub + (m_text->units().isEmpty() ? QString() : "  ·  " + L("Tick the parts that go into the next commit")));
     const auto c = colors(); m_count->setText(m_diff.files.isEmpty() ? QString() : QString("<span style='color:%1'>+%2</span>&nbsp;&nbsp;<span style='color:%3'>−%4</span>").arg(c.addText.name()).arg(add).arg(c.delText.name()).arg(del));
     m_count->setToolTip(L("%1 lines added, %2 removed").arg(add).arg(del));
     // Die erste Zeile ist schon die Ueberschrift

@@ -131,9 +131,21 @@
 <section class="feature flip">
   <div class="text">
     <h2>Git, direkt bei den Dateien</h2>
-    <p>Klone ein Repository über seinen Link oder leg ein neues an, auf Wunsch gleich auf GitHub. Geänderte Dateien sind in der Liste markiert. In der Git-Leiste wechselst du Branches, machst Fetch, Pull, Push und Merge, siehst den Verlauf oder löst einen Konflikt. Das klappt lokal und mit jedem Server, den dein Git schon kennt.</p>
+    <p>Geänderte Dateien sind in der Liste markiert. Klick in der Git-Leiste eine an, dann siehst du alte Zeilen rot und neue grün und hakst nur an, was in den Commit soll. Haben zwei Branches dieselbe Zeile geändert, nimmst du deine Fassung, die andere oder beide.</p>
+    <p>Doch anders überlegt? Verwirf Änderungen, nimm einen Commit zurück, bessere ihn nach oder leg angefangene Arbeit beiseite. Was du verwirfst, landet im Papierkorb.</p>
+    <p>Klonen, Branches, Fetch, Pull, Push und Merge gibt es auch, mit jedem Server, den dein Git schon kennt. Neue Repositories kommen auf Wunsch gleich auf GitHub.</p>
   </div>
-  <img class="shot" loading="lazy" decoding="async" src="../img/de/git.webp" srcset="../img/de/git-small.webp 980w, ../img/de/git.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="Die Git-Leiste neben der Dateiliste, mit lokalen und entfernten Branches">
+  <fieldset class="tabs">
+    <legend class="hidden">In Git zeigen</legend>
+    <input type="radio" name="git" id="g1" checked><label for="g1">Änderungen</label>
+    <input type="radio" name="git" id="g2"><label for="g2">Konflikt</label>
+    <input type="radio" name="git" id="g3"><label for="g3">Branches</label>
+    <div class="stage">
+      <img class="shot" loading="lazy" decoding="async" src="../img/de/changes.webp" srcset="../img/de/changes-small.webp 980w, ../img/de/changes.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="Eine geänderte Datei mit alten Zeilen in Rot und neuen in Grün, eine von drei Stellen ist für den Commit angehakt">
+      <img class="shot" loading="lazy" decoding="async" src="../img/de/conflict.webp" srcset="../img/de/conflict-small.webp 980w, ../img/de/conflict.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="Eine Datei mit zwei Konflikten und den Knöpfen Meine, Deren und Beide, der erste ist schon entschieden">
+      <img class="shot" loading="lazy" decoding="async" src="../img/de/git.webp" srcset="../img/de/git-small.webp 980w, ../img/de/git.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="Die Git-Leiste neben der Dateiliste, mit lokalen und entfernten Branches">
+    </div>
+  </fieldset>
 </section>
 
 <section class="feature">

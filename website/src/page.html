@@ -123,9 +123,21 @@
 <section class="feature flip">
   <div class="text">
     <h2>[[Git, right where the files are||Git, direkt bei den Dateien]]</h2>
-    <p>[[Clone a repository from its link or start a new one, on GitHub too if you like. Changed files are marked in the list. Open the Git panel to switch branches, fetch, pull, push and merge, look at the history, or solve a conflict. It works with local repositories and with any remote your Git already knows.||Klone ein Repository über seinen Link oder leg ein neues an, auf Wunsch gleich auf GitHub. Geänderte Dateien sind in der Liste markiert. In der Git-Leiste wechselst du Branches, machst Fetch, Pull, Push und Merge, siehst den Verlauf oder löst einen Konflikt. Das klappt lokal und mit jedem Server, den dein Git schon kennt.]]</p>
+    <p>[[Changed files are marked in the list. Click one in the Git panel to see the old lines in red and the new ones in green, then tick only the parts you want to commit. If two branches changed the same line, you pick yours, theirs or both.||Geänderte Dateien sind in der Liste markiert. Klick in der Git-Leiste eine an, dann siehst du alte Zeilen rot und neue grün und hakst nur an, was in den Commit soll. Haben zwei Branches dieselbe Zeile geändert, nimmst du deine Fassung, die andere oder beide.]]</p>
+    <p>[[Changed your mind? Discard changes, undo or fix a commit, or set unfinished work aside for later. Versions you discard go to the trash.||Doch anders überlegt? Verwirf Änderungen, nimm einen Commit zurück, bessere ihn nach oder leg angefangene Arbeit beiseite. Was du verwirfst, landet im Papierkorb.]]</p>
+    <p>[[Cloning, branches, fetch, pull, push and merge are there too, with any remote your Git already knows. New repositories can go straight to GitHub.||Klonen, Branches, Fetch, Pull, Push und Merge gibt es auch, mit jedem Server, den dein Git schon kennt. Neue Repositories kommen auf Wunsch gleich auf GitHub.]]</p>
   </div>
-  {{shot git 1960 1240 "[[The Git panel next to the file list, with local and remote branches||Die Git-Leiste neben der Dateiliste, mit lokalen und entfernten Branches]]"}}
+  <fieldset class="tabs">
+    <legend class="hidden">[[Show in Git||In Git zeigen]]</legend>
+    <input type="radio" name="git" id="g1" checked><label for="g1">[[Changes||Änderungen]]</label>
+    <input type="radio" name="git" id="g2"><label for="g2">[[Conflict||Konflikt]]</label>
+    <input type="radio" name="git" id="g3"><label for="g3">Branches</label>
+    <div class="stage">
+      {{shot changes 1960 1240 "[[A changed file with old lines in red and new lines in green, one of three places is ticked for the commit||Eine geänderte Datei mit alten Zeilen in Rot und neuen in Grün, eine von drei Stellen ist für den Commit angehakt]]"}}
+      {{shot conflict 1960 1240 "[[A file with two conflicts and the buttons Mine, Theirs and Both, the first one is already decided||Eine Datei mit zwei Konflikten und den Knöpfen Meine, Deren und Beide, der erste ist schon entschieden]]"}}
+      {{shot git 1960 1240 "[[The Git panel next to the file list, with local and remote branches||Die Git-Leiste neben der Dateiliste, mit lokalen und entfernten Branches]]"}}
+    </div>
+  </fieldset>
 </section>
 
 <section class="feature">
