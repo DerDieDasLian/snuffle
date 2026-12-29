@@ -33,7 +33,7 @@ class T : public QObject {
     Q_OBJECT
     QString r;
     QString g(const QString &d, const QStringList &a) { QProcess p; p.start("git", QStringList{"-C", r + '/' + d} + a); p.waitForFinished(); return QString::fromUtf8(p.readAllStandardOutput()).trimmed(); }
-    void sqlite(const QString &p) { QProcess q; q.start("sqlite3", {p, "create table kunden(id integer primary key, name text not null, ort text); insert into kunden(name, ort) values('Ada', 'London'), ('Grace', NULL), ('Lian', 'Mönchengladbach'); create table rechnungen(id integer primary key, betrag real);"}); QVERIFY(q.waitForFinished() && q.exitCode() == 0); }
+    void sqlite(const QString &p) { QProcess q; q.start("sqlite3", {p}); q.write("create table kunden(id integer primary key, name text not null, ort text); insert into kunden(name, ort) values('Ada', 'London'), ('Grace', NULL), ('Lian', 'Mönchengladbach'); create table rechnungen(id integer primary key, betrag real);"); q.closeWriteChannel(); /* als Argument zerlegt Qt auf dem Mac die Umlaute */ QVERIFY(q.waitForFinished() && q.exitCode() == 0); }
     static QListWidgetItem *entry(Window &w, const QString &loc) { for (int i = 0; i < w.sidebar()->count(); ++i) if (w.sidebar()->item(i)->data(Qt::UserRole).toString() == loc) return w.sidebar()->item(i); return nullptr; }
 private slots:
     void init() { static int n = 0; r = QDir(QDir::homePath()).canonicalPath() + "/t" + QString::number(++n); QDir().mkpath(r); QSettings().remove("repos"); QSettings().remove("lastPlace"); QSettings().remove("sideHidden"); Db::save({}); QDir().mkpath(r + "/leer"); Settings::self()->set("gitScanRoot", r + "/leer"); QApplication::clipboard()->clear(); }
@@ -43,7 +43,7 @@ private slots:
         Settings::self()->set("gitScanRoot", r); Settings::self()->set("gitScanDepth", 1);
         Window w; w.show(); shot(&w, "1-start.png"); QTRY_VERIFY(entry(w, r + "/projekt")); emit w.sidebar()->itemClicked(entry(w, r + "/projekt")); QCOMPARE(w.place(), r + "/projekt");
         auto *p = w.git(); QTRY_COMPARE(p->state().files.size(), 2); QCOMPARE(p->state().branches.size(), 4); shot(&w, "2-branches.png");
-        p->commit("Zweiter Stand"); QTRY_COMPARE(p->state().log.size(), 2); QTRY_VERIFY(!p->busy()); QVERIFY(p->state().files.isEmpty()); p->push(); QTRY_COMPARE(g("server.git", {"rev-parse", "main"}), g("projekt", {"rev-parse", "main"}));
+        p->commit("Zweiter Stand für Köln"); QTRY_COMPARE(p->state().log.size(), 2); QTRY_VERIFY(!p->busy()); QVERIFY(p->state().files.isEmpty()); QCOMPARE(g("projekt", {"log", "-1", "--format=%s"}).toUtf8(), QByteArray("Zweiter Stand für Köln")); p->push(); QTRY_COMPARE(g("server.git", {"rev-parse", "main"}), g("projekt", {"rev-parse", "main"}));
         // Finder und Terminal bekommen den Ordner
         QStringList run; w.launch = [&](const QString &x, const QStringList &a) { run << x + ' ' + a.join(' '); }; w.actions()["finder"]->trigger(); w.actions()["terminal"]->trigger(); QCOMPARE(run, QStringList({"/usr/bin/open " + r + "/projekt", "/usr/bin/open -a Terminal " + r + "/projekt"}));
         w.close(); Window again; QCOMPARE(again.place(), r + "/projekt");

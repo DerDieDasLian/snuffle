@@ -5,9 +5,9 @@
 #include <QJsonObject>
 #include <QSettings>
 #ifdef __APPLE__
-static constexpr double bodySize = 13; // auf dem Mac ist ein Punkt genau ein Pixel
+static constexpr double bodySize = 13, codeSize = 12; // auf dem Mac ist ein Punkt genau ein Pixel
 #else
-static constexpr double bodySize = 9.5;
+static constexpr double bodySize = 9.5, codeSize = 9;
 #endif
 const QList<Pref> &Settings::prefs() {
     using P = Pref;
@@ -112,7 +112,7 @@ const QList<Pref> &Settings::prefs() {
         {"prevTextKb", "Preview", "Limits", "Read text up to", P::Int, 64, 4, 4096, " KB"},
         {"prevPixels", "Preview", "Limits", "Load images up to", P::Int, 1200, 200, 6000, " px"},
         {"prevRemoteMb", "Preview", "Limits", "On servers up to", P::Int, 20, 0, 2000, " MB"},
-        {"prevFont", "Preview", "Text", "Font size for text", P::Real, 9.0, 6, 24, " pt"},
+        {"prevFont", "Preview", "Text", "Font size for text", P::Real, codeSize, 6, 24, " pt"},
         {"prevWrap", "Preview", "Text", "Wrap long lines", P::Bool, false},
         {"prevInfo", "Preview", "Text", "Name and details below the preview", P::Bool, true},
         {"spaceKey", "Preview", "Space bar", "Space bar opens", P::Choice, "quick", 0, 0, "", {{"quick", "Quick Look in its own window"}, {"panel", "Preview on the right"}}},
