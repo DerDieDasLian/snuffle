@@ -5,6 +5,7 @@
 - **S3-Speicher als Ordner:** Verbinde Hetzner Object Storage, Amazon AWS, Cloudflare R2, Backblaze B2 oder jeden anderen S3-Server unter „Mit Server verbinden“. Deine Buckets öffnen sich in derselben Liste, und Kopieren, Umbenennen und Schnellvorschau klappen wie gewohnt. Dafür braucht es das Programm `rclone`, und Snuffle sagt dir, wie du es installierst.
 - **Vorsichtig mit S3:** Eine Datei gilt erst als kopiert oder verschoben, wenn sie vollständig hochgeladen ist. S3 hat keinen Papierkorb, deshalb fragt Snuffle vor jedem Löschen nach, und ganze Buckets löscht es nie. Die Vorschau lädt erst mit der Leertaste, weil viele Anbieter den Datenverkehr berechnen.
 - **Dialoge:** keine bunten Symbole vom Desktop mehr auf Knöpfen wie „Abbrechen“.
+- **Behoben:** Snuffle konnte abstürzen, wenn du das Fenster zum Hinzufügen oder Veröffentlichen eines Repositorys geschlossen hast, während GitHub noch antwortete.
 
 ## 0.9.0
 

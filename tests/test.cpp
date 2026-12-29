@@ -973,6 +973,12 @@ private slots:
         QDialog d; auto *l = new QFormLayout(&d); d.ensurePolished(); auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); l->addRow(bb);
         d.show(); QTest::qWait(50); for (auto *b : bb->buttons()) QVERIFY(b->icon().isNull()); Theme::apply(*qApp); QTest::qWait(50); for (auto *b : bb->buttons()) QVERIFY(b->icon().isNull());
     }
+    // Fenster zu, waehrend git oder gh noch laufen: danach darf niemand mehr etwas hineinschreiben
+    void closeWhileBusy() {
+        put(r + "/bin/gh", "#!/bin/sh\nexec sleep 5\n"); put(r + "/bin/git", "#!/bin/sh\nexec sleep 5\n"); for (auto n : {"gh", "git"}) QFile::setPermissions(r + "/bin/" + n, QFile::Permissions(0x7755)); const QByteArray was = qgetenv("PATH"); qputenv("PATH", (r + "/bin:").toUtf8() + was); auto back = qScopeGuard([&] { qputenv("PATH", was); });
+        int late = 0; QElapsedTimer t; t.start(); { QWidget w; Git::ghReady(&w, [&](auto) { ++late; }); Git::ghList(&w, [&](auto, auto) { ++late; }); Git::run(&w, r, {"x"}, [&](auto, auto) { ++late; }); QTest::qWait(100); QCOMPARE(late, 0); }
+        QTest::qWait(200); QCOMPARE(late, 0); QVERIFY2(t.elapsed() < 3000, "Schliessen darf nicht warten");
+    }
     void remote() { // SNUFFLE_URI=ftp://… oder sftp://… auf einen Wegwerf-Server
         QString uri = qEnvironmentVariable("SNUFFLE_URI"); if (uri.isEmpty()) QSKIP("kein Testserver");
         auto *m = Remote::self(); QStringList log; QString path, err; bool done = false;
