@@ -131,9 +131,21 @@
 <section class="feature flip">
   <div class="text">
     <h2>Git, right where the files are</h2>
-    <p>Clone a repository from its link or start a new one, on GitHub too if you like. Changed files are marked in the list. Open the Git panel to switch branches, fetch, pull, push and merge, look at the history, or solve a conflict. It works with local repositories and with any remote your Git already knows.</p>
+    <p>Changed files are marked in the list. Click one in the Git panel to see the old lines in red and the new ones in green, then tick only the parts you want to commit. If two branches changed the same line, you pick yours, theirs or both.</p>
+    <p>Changed your mind? Discard changes, undo or fix a commit, or set unfinished work aside for later. Versions you discard go to the trash.</p>
+    <p>Cloning, branches, fetch, pull, push and merge are there too, with any remote your Git already knows. New repositories can go straight to GitHub.</p>
   </div>
-  <img class="shot" loading="lazy" decoding="async" src="img/git.webp" srcset="img/git-small.webp 980w, img/git.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="The Git panel next to the file list, with local and remote branches">
+  <fieldset class="tabs">
+    <legend class="hidden">Show in Git</legend>
+    <input type="radio" name="git" id="g1" checked><label for="g1">Changes</label>
+    <input type="radio" name="git" id="g2"><label for="g2">Conflict</label>
+    <input type="radio" name="git" id="g3"><label for="g3">Branches</label>
+    <div class="stage">
+      <img class="shot" loading="lazy" decoding="async" src="img/changes.webp" srcset="img/changes-small.webp 980w, img/changes.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="A changed file with old lines in red and new lines in green, one of three places is ticked for the commit">
+      <img class="shot" loading="lazy" decoding="async" src="img/conflict.webp" srcset="img/conflict-small.webp 980w, img/conflict.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="A file with two conflicts and the buttons Mine, Theirs and Both, the first one is already decided">
+      <img class="shot" loading="lazy" decoding="async" src="img/git.webp" srcset="img/git-small.webp 980w, img/git.webp 1960w" sizes="(min-width: 1000px) 720px, 92vw" width="1960" height="1240" alt="The Git panel next to the file list, with local and remote branches">
+    </div>
+  </fieldset>
 </section>
 
 <section class="feature">

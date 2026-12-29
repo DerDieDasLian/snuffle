@@ -894,6 +894,21 @@ private slots:
         { MainWindow w(h); w.resize(980, 620); w.show(); QTRY_VERIFY(w.left()->model()->rowCount() > 5); w.left()->focusView(); w.left()->select("server.ts"); shot(w, "expressive"); }
         S->set("look", "mac"); S->set("accent", "#0a7aff"); S->set("windowStyle", "mac"); Theme::apply(*qApp); quickShot(h, out); moreShots(h, p, out);
     }
+    // Bilder der Git-Ansicht fuer die Website: Aenderungen und Konflikt
+    void websiteGit() {
+        const QString out = qEnvironmentVariable("SNUFFLE_WEB"); if (out.isEmpty()) QSKIP("nur Bildschirmfotos");
+        put(QDir::homePath() + "/.gitconfig", "[user]\nname=Demo\nemail=demo@example.org\n"); qputenv("GIT_CONFIG_GLOBAL", (QDir::homePath() + "/.gitconfig").toUtf8());
+        const QString h = QDir::homePath() + "/Projects/webshop"; auto g = [&](QStringList a) { QProcess::execute("git", QStringList{"-C", h} + a); };
+        const QByteArray code = "import { round } from './math'\n\nexport const tax = 0.19\nexport const shipping = 4.9\n\nexport function price(net) {\n  return net * (1 + tax)\n}\n\nexport function total(items) {\n  let sum = 0\n  for (const item of items) {\n    sum += price(item.net)\n  }\n  return sum + shipping\n}\n";
+        for (auto n : {"src/checkout.ts", "src/index.ts", "server.ts"}) put(h + '/' + n, "export {}\n"); put(h + "/src/cart.ts", code); put(h + "/README.md", "# Webshop\n"); g({"init", "-q", "-b", "main"}); g({"add", "."}); g({"commit", "-qm", "Home page and cart"});
+        g({"switch", "-qc", "discount"}); put(h + "/src/cart.ts", QByteArray(code).replace("tax = 0.19", "tax = 0.16").replace("return sum + shipping", "return sum * 0.9 + shipping")); g({"commit", "-qam", "Discount"}); g({"switch", "-q", "main"});
+        const QByteArray mine = QByteArray(code).replace("tax = 0.19", "tax = 0.07").replace("net * (1 + tax)", "round(net * (1 + tax))").replace("return sum + shipping", "return sum > 50 ? sum : sum + shipping"); put(h + "/src/cart.ts", mine); put(h + "/README.md", "# Webshop\n\nA small demo shop.\n");
+        auto *S = Settings::self(); S->set("sideDrives", false); S->set("statusBar", false); S->set("theme", "dark"); S->set("windowStyle", "mac"); S->set("gitScanRoot", QDir::homePath() + "/Projects"); Theme::apply(*qApp);
+        MainWindow w(h); w.resize(980, 620); w.show(); w.showPanel(1); auto *p = w.gitPanel(); auto *v = w.diffView(); auto idle = [&] { QTest::qWait(100); QTRY_VERIFY(!p->busy() && !p->picking() && !v->loading()); QTest::qWait(500); }; QTRY_COMPARE(p->state().files.size(), 2); p->findChild<QTabBar *>()->setCurrentIndex(1);
+        p->showFiles({"src/cart.ts"}); idle(); v->text()->setUnit(1); QTest::keyClick(v->text(), Qt::Key_Space); idle(); QVERIFY(w.grab().save(out + "/changes.png"));
+        p->commit("Round prices"); idle(); g({"commit", "-qam", "Lower tax"}); p->merge("discount"); idle(); QCOMPARE(p->state().busy, "merge"); p->showFiles({"src/cart.ts"}); idle(); QCOMPARE(v->text()->units().size(), 2); v->text()->setFocus(); v->text()->setUnit(0); QTest::keyClick(v->text(), Qt::Key_1); idle(); QVERIFY(w.grab().save(out + "/conflict.png"));
+        qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
+    }
     void remote() { // SNUFFLE_URI=ftp://… oder sftp://… auf einen Wegwerf-Server
         QString uri = qEnvironmentVariable("SNUFFLE_URI"); if (uri.isEmpty()) QSKIP("kein Testserver");
         auto *m = Remote::self(); QStringList log; QString path, err; bool done = false;
