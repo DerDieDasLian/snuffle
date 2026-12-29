@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+- **Sehen, was sich geändert hat:** Klick in der Git-Leiste auf eine Datei, und du siehst die alten Zeilen rot und die neuen grün, mit markierter Stelle. Ein Klick auf einen Commit im Verlauf zeigt alles, was darin steckt. Das geht auch über das Kontextmenü der Dateiliste.
+- **Nur Teile einer Datei committen:** Jede geänderte Stelle hat ein Kästchen. Hak an, was in den nächsten Commit soll, die Datei selbst bleibt, wie sie ist.
+- **Konflikte lösen:** Klick auf eine Datei mit Konflikten und wähl an jeder Stelle „Meine“, „Deren“ oder „Beide“. Gespeichert wird erst beim Übernehmen. Das geht auch mit Bildern und gelöschten Dateien.
+- **Änderungen verwerfen:** setzt Dateien auf den letzten Commit zurück. Deine jetzigen Fassungen kommen in den Papierkorb, damit nichts aus Versehen verloren geht.
+- **Commit rückgängig machen:** Der letzte verschwindet, seine Änderungen bleiben. Ältere oder schon hochgeladene nimmt ein neuer Commit zurück.
+- **Letzten Commit ändern:** die Nachricht verbessern oder eine vergessene Datei dazulegen. War der Commit schon hochgeladen, warnt Snuffle, und Push fragt, bevor es auf dem Server etwas ersetzt.
+- **Beiseitelegen:** angefangene Arbeit weglegen und später zurückholen (in Git heißt das Stash).
+- **Verlauf:** Commits, die noch nicht hochgeladen sind, haben einen Pfeil.
+
 ## 0.8.1
 
 - **Deine GitHub-Repositories:** „Hinzufügen …“ zeigt jetzt die Repositories aus deinem GitHub-Konto, auch private und geteilte. Suchen, auswählen, und Snuffle klont es. Das läuft wie das Hochladen über `gh`.

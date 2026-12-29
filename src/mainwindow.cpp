@@ -1,5 +1,6 @@
 #include "i18n.h"
 #include "mainwindow.h"
+#include "diffview.h"
 #include "gitpanel.h"
 #include "settings.h"
 #include "settingsdialog.h"
@@ -74,7 +75,7 @@ MainWindow::MainWindow(const QString &start) {
     m_bar = buildToolbar();
     m_split = new QSplitter; m_split->addWidget(m_a); m_split->addWidget(m_b); m_split->setChildrenCollapsible(false);
     m_panel = new QStackedWidget; m_panel->addWidget(m_preview); m_panel->addWidget(m_git);
-    auto *body = new QSplitter; body->setObjectName("body"); body->addWidget(m_split); body->addWidget(m_panel); body->setStretchFactor(0, 1); body->setStretchFactor(1, 0); body->setSizes({900, 300}); body->setChildrenCollapsible(false);
+    auto *body = new QSplitter; body->setObjectName("body"); m_diff = new DiffView; m_main = new QStackedWidget; m_main->addWidget(m_split); m_main->addWidget(m_diff); body->addWidget(m_main); body->addWidget(m_panel); body->setStretchFactor(0, 1); body->setStretchFactor(1, 0); body->setSizes({900, 300}); body->setChildrenCollapsible(false);
     auto *right = new QWidget; auto *rl = new QVBoxLayout(right); rl->setContentsMargins(0, 0, 0, 0); rl->setSpacing(0); rl->addWidget(m_bar); rl->addWidget(body, 1);
     m_outer = new QSplitter; m_outer->addWidget(m_sideWrap); m_outer->addWidget(right);
     m_outer->setStretchFactor(0, 0); m_outer->setStretchFactor(1, 1); m_outer->setSizes({210, 1100}); m_outer->setChildrenCollapsible(false); m_outer->setHandleWidth(1); body->setHandleWidth(1); m_split->setHandleWidth(1);
@@ -120,6 +121,9 @@ MainWindow::MainWindow(const QString &start) {
     m_reposUi = new Repos(this); m_reposUi->here = [this] { return m_active->dir(); }; m_reposUi->known = [this] { return m_repos; }; m_reposUi->place = [this] { return (m_active == m_a ? "a:" : "b:") + m_active->loc(); };
     connect(m_reposUi, &Repos::added, this, &MainWindow::takeRepo); connect(m_reposUi, &Repos::published, m_git, &GitPanel::refresh);
     connect(m_git, &GitPanel::publishWanted, this, [this] { m_reposUi->publish(m_git->state()); });
+    connect(m_git, &GitPanel::diffWanted, this, &MainWindow::showDiff); connect(m_git, &GitPanel::diffClosed, this, &MainWindow::closeDiff); connect(m_git, &GitPanel::loaded, m_diff, [this] { if (!m_git->picking()) m_diff->reload(); }); connect(m_git, &GitPanel::diffFocus, m_diff, [this] { m_diff->text()->setFocus(Qt::TabFocusReason); });
+    connect(m_diff, &DiffView::sectionsWanted, m_git, &GitPanel::pickSections); connect(m_diff, &DiffView::solveWanted, m_git, &GitPanel::solve); connect(m_diff, &DiffView::solveWholeWanted, m_git, &GitPanel::solveWhole);
+    connect(m_diff, &DiffView::closeWanted, this, &MainWindow::closeDiff); connect(m_diff, &DiffView::discardWanted, m_git, &GitPanel::discard); connect(m_diff, &DiffView::undoWanted, m_git, &GitPanel::undo);
     connect(m_git, &GitPanel::repoChanged, this, [this] { for (auto *p : {m_a, m_b}) if (!p->isHidden()) p->reload(); });
 
     auto *ops = Ops::self();
@@ -236,7 +240,7 @@ void MainWindow::applyPrefs(const QString &k) {
     bool lights = m_frameless && ws == "mac";
     m_lightsR->setVisible(m_frameless && ws == "right");
     m_lightsA->setVisible(lights); m_lightsB->setVisible(lights && m_sideWrap->isHidden());
-    m_preview->applyPrefs(); m_git->applyPrefs();
+    m_preview->applyPrefs(); m_git->applyPrefs(); m_diff->applyPrefs();
     for (auto *p : {m_a, m_b}) p->applyPrefs();
     refreshActive();
     if (k == "start") return;
@@ -255,6 +259,12 @@ void MainWindow::showPanel(int w) {
     fitPanel();
     if (w == 1) { m_git->setDir(m_active->dir()); m_git->refresh(); } else m_prevTimer.start();
 }
+bool MainWindow::diffOpen() const { return m_main->currentWidget() == m_diff; }
+void MainWindow::showDiff(const DiffWant &w) { m_diffLoc = m_active->loc(); m_diff->open(w); m_main->setCurrentWidget(m_diff); m_git->setViewing(true); }
+void MainWindow::closeDiff() {
+    if (!diffOpen()) return;
+    const bool in = m_diff->isAncestorOf(QApplication::focusWidget()); m_git->setViewing(false); m_main->setCurrentWidget(m_split); m_diff->clear(); if (in) m_active->focusView();
+}
 bool MainWindow::panelVisible() const { return !m_panel->isHidden(); }
 // Die Leiste merkt sich, was eingeschaltet ist, zeigt sich aber nur, wenn sie hier etwas zu zeigen hat
 void MainWindow::fitPanel() {
@@ -262,6 +272,7 @@ void MainWindow::fitPanel() {
     m_act["preview"]->setEnabled(files); if (known) m_act["git"]->setEnabled(repo);
     if (m_want == 1 && !known) return; // git antwortet gleich, bis dahin nicht flackern
     m_panel->setVisible(files && (m_want == 1 ? repo : m_want == 0 && !m_active->selected().isEmpty()));
+    if (m_panel->isHidden() || m_want != 1) closeDiff();
 }
 SettingsDialog *MainWindow::showSettings(const QString &page) { // page: englischer Name aus settings.cpp
     if (!m_settings) { m_settings = new SettingsDialog(m_act, m_order, this); m_settings->setAttribute(Qt::WA_DeleteOnClose); connect(m_settings, &SettingsDialog::restartWanted, this, &MainWindow::restart); connect(m_settings, &SettingsDialog::sidebarChanged, this, &MainWindow::rebuildSidebar); }
@@ -291,12 +302,13 @@ void MainWindow::hook(Pane *p) {
 }
 void MainWindow::activate(Pane *p) {
     if (m_active == p) return;
-    m_active = p;
+    m_active = p; if (m_main->currentWidget() == m_diff) closeDiff();
     refreshActive();
     { QSignalBlocker b(m_search); m_search->clear(); }
     refreshUi(); m_prevTimer.start();
 }
 void MainWindow::refreshUi() {
+    if (diffOpen() && m_active->loc() != m_diffLoc) closeDiff();
     m_title->setText(m_active->title()); setWindowTitle(m_active->title() + " – Snuffle");
     m_act["back"]->setEnabled(m_active->canBack()); m_act["forward"]->setEnabled(m_active->canForward());
     m_act["up"]->setEnabled(!m_active->dir().isEmpty() && m_active->loc() != "/"); m_act["mkdir"]->setEnabled(!m_active->dir().isEmpty());
@@ -316,7 +328,9 @@ QAction *MainWindow::add(const QString &id, const QString &text, const QList<QKe
     auto *a = new QAction(text, this);
     a->setShortcuts(keys);
     if (!icon.isEmpty()) m_icons[id] = icon;
-    connect(a, &QAction::triggered, this, fn);
+    // Solange die Aenderungen gross offen sind, ist die Dateiliste verdeckt: nichts darf dort ungesehen etwas tun
+    static const QSet<QString> files{"mkdir", "rename", "copy", "cut", "paste", "copypath", "selectall", "toother", "moveother", "trash", "delete", "zip", "unzip"}, back{"back", "forward", "up", "path", "search", "split", "preview", "quicklook"};
+    connect(a, &QAction::triggered, this, [this, fn, no = files.contains(id) || id.startsWith("tag"), out = back.contains(id), end = id == "back"] { if (diffOpen()) { if (no) return; if (out) closeDiff(); if (end) return; } fn(); });
     addAction(a);
     m_act[id] = a; m_order << id;
     return a;
@@ -583,6 +597,9 @@ void MainWindow::showMenu(QPoint g) {
             auto run = [this, root, paths](QStringList a) { Git::run(this, root, a + QStringList{"--"} + paths, [this](bool ok, QString o) { if (!ok) error(L("Git reported an error"), o); m_active->refreshGit(); }); };
             gm->addAction(L("Stage"), [run] { run({"add"}); });
             gm->addAction(L("Unstage"), [run] { run({"reset", "-q"}); });
+            QStringList rel; bool any = false; for (auto &p : paths) { rel << QDir(root).relativeFilePath(QFileInfo(QFileInfo(p).path()).canonicalFilePath() + '/' + p.section('/', -1)); any |= git.status.contains(p.section('/', -1)); }
+            auto on = [this, root, rel](void (GitPanel::*f)(const QStringList &)) { return [this, root, rel, f] { showPanel(1); auto *once = new QTimer(this); connect(once, &QTimer::timeout, this, [=, this, n = 0]() mutable { if (m_git->state().ok && m_git->state().root == root && !m_git->busy()) { once->deleteLater(); (m_git->*f)(rel); } else if (++n > 100) once->deleteLater(); }); once->start(50); }; };
+            gm->addSeparator(); gm->addAction(L("Show changes"), on(&GitPanel::showFiles))->setEnabled(any); gm->addAction(L("Discard changes …"), on(&GitPanel::discard))->setEnabled(any);
             gm->addSeparator(); gm->addAction(m_act["git"]); gm->addAction(m_act["gitpull"]); gm->addAction(m_act["gitpush"]);
         }
         m.addSeparator();

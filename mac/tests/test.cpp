@@ -3,6 +3,7 @@
 #include "db.h"
 #include "dbview.h"
 #include "dialogs.h"
+#include "diffview.h"
 #include "gitpanel.h"
 #include "i18n.h"
 #include "secrets.h"
@@ -46,6 +47,17 @@ private slots:
         QStringList run; w.launch = [&](const QString &x, const QStringList &a) { run << x + ' ' + a.join(' '); }; w.actions()["finder"]->trigger(); w.actions()["terminal"]->trigger(); QCOMPARE(run, QStringList({"/usr/bin/open " + r + "/projekt", "/usr/bin/open -a Terminal " + r + "/projekt"}));
         w.close(); Window again; QCOMPARE(again.place(), r + "/projekt");
     }
+    // Aenderungen ansehen, einen Teil vormerken, verwerfen
+    void changes() {
+        QByteArray code; for (int i = 1; i < 40; ++i) code += "const wert" + QByteArray::number(i) + " = " + QByteArray::number(i) + "\n";
+        g("", {"init", "-q", "-b", "main", "laden"}); put(r + "/laden/preis.ts", code); g("laden", {"add", "."}); g("laden", {"commit", "-qm", "Preise"}); put(r + "/laden/preis.ts", QByteArray(code).replace("wert5 = 5", "wert5 = 55").replace("wert30 = 30", "wert30 = 33"));
+        Settings::self()->set("gitScanRoot", r); Window w; w.show(); w.open(r + "/laden"); auto *p = w.git(); auto *v = w.diff(); QTRY_COMPARE(p->state().files.size(), 1); QVERIFY(!w.diffOpen());
+        p->showFiles({"preis.ts"}); QVERIFY(w.diffOpen()); QTRY_VERIFY(!v->loading()); QCOMPARE(v->text()->units().size(), 2); shot(&w, "7-aenderungen.png");
+        v->text()->setFocus(); v->text()->setUnit(0); QTest::keyClick(v->text(), Qt::Key_Space);
+        QTRY_VERIFY(g("laden", {"diff", "--cached"}).contains("wert5 = 55")); QVERIFY(!g("laden", {"diff", "--cached"}).contains("wert30 = 33")); QTRY_VERIFY(!p->busy());
+        QString bad; p->fail = [&](auto a, auto b) { bad = a + b; }; p->ask = [](auto, auto, auto) { return 0; }; p->discard({"preis.ts"}); QTRY_VERIFY2(!w.diffOpen(), qPrintable(bad)); QCOMPARE(get(r + "/laden/preis.ts"), code);
+        p->showCommit(p->state().log[0].hash); QTRY_VERIFY(w.diffOpen()); w.open("db:gibtsnicht"); QVERIFY(!w.diffOpen());
+    }
     void addRepository() {
         g("", {"init", "-q", "-b", "main", "quelle"}); put(r + "/quelle/f.txt", "1"); g("quelle", {"add", "."}); g("quelle", {"commit", "-qm", "eins"}); QDir().mkpath(r + "/ziel");
         Window w; w.show(); bool ok = false;
@@ -80,7 +92,7 @@ private slots:
     }
 };
 int main(int argc, char **argv) {
-    QTemporaryDir home; qputenv("HOME", home.path().toUtf8()); if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
+    QTemporaryDir home; qputenv("HOME", home.path().toUtf8()); qputenv("XDG_DATA_HOME", (home.path() + "/.local/share").toUtf8()); QDir().mkpath(home.path() + "/.local/share"); QDir().mkpath(home.path() + "/.Trash"); if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
     put(home.path() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n[init]\ndefaultBranch=main\n"); qputenv("GIT_CONFIG_GLOBAL", (home.path() + "/.gitconfig").toUtf8());
     QSettings::setDefaultFormat(QSettings::IniFormat); QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, home.path() + "/einstellungen");
     QApplication app(argc, argv); app.setApplicationName("snuffle-test"); app.setOrganizationName("snuffle-test"); Db::useKeyring = false; prepareEnvironment();

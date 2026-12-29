@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+- **See what changed:** click a file in the Git panel to see the old lines in red and the new ones in green, with the changed part marked. Click a commit in the history to see everything in it. Also in the context menu of the file list.
+- **Commit only parts of a file:** every changed place has a box. Tick what goes into the next commit, the file itself stays as it is.
+- **Solve conflicts:** click a file with conflicts and choose mine, theirs or both for every place. Nothing is saved until you apply it. Pictures and deleted files work too.
+- **Discard changes:** put files back to the last commit. Your current versions go to the trash, so nothing is lost by accident.
+- **Undo a commit:** the last one disappears and its changes stay. Older or uploaded commits are taken back with a new commit.
+- **Change the last commit:** fix the message or add a forgotten file. If the commit was already uploaded, Snuffle warns you, and Push asks before it replaces anything on the server.
+- **Set aside:** put unfinished work away and get it back later (Git calls this a stash).
+- **History:** commits that are not uploaded yet have an arrow.
+
 ## 0.8.1
 
 - **Your GitHub repositories:** “Add …” can now list the repositories of your GitHub account, private and shared ones too. Search, pick one, and Snuffle clones it. This uses `gh`, like publishing does.
