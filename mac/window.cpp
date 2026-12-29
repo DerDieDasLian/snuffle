@@ -21,11 +21,13 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMimeData>
+#include <QPointer>
 #include <QProcess>
 #include <QProgressBar>
 #include <QPushButton>
@@ -33,12 +35,29 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStyleHints>
+#include <QTabBar>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QtConcurrent>
 using namespace Side;
+#ifdef Q_OS_MACOS
+// Qt oeffnet Listeneintraege auf dem Mac nicht mit der Eingabetaste (dort heisst sie "umbenennen"); unsere Listen haben nichts umzubenennen
+struct ReturnOpens : QObject {
+    using QObject::QObject;
+    bool eventFilter(QObject *o, QEvent *e) override {
+        if (e->type() != QEvent::KeyPress) return false;
+        auto *k = static_cast<QKeyEvent *>(e); auto *l = qobject_cast<QListWidget *>(o);
+        if (!l || (k->key() != Qt::Key_Return && k->key() != Qt::Key_Enter) || (k->modifiers() & ~Qt::KeypadModifier)) return false;
+        const QModelIndex i = l->currentIndex(); if (!i.isValid() || (i.flags() & Qt::ItemIsEditable)) return false;
+        const QPointer<QListWidget> alive(l); emit l->activated(i); return !alive;
+    }
+};
+#endif
 void prepareEnvironment() {
+#ifdef Q_OS_MACOS
+    qApp->installEventFilter(new ReturnOpens(qApp));
+#endif
     QStringList path = qEnvironmentVariable("PATH").split(':', Qt::SkipEmptyParts);
     for (const QString d : {"/opt/homebrew/bin", "/usr/local/bin"}) if (!path.contains(d) && QFileInfo::exists(d)) path << d;
     qputenv("PATH", path.join(':').toUtf8());
@@ -139,7 +158,7 @@ void Window::open(const QString &loc, const QString &pw) {
 bool Window::diffOpen() const { return !m_diff->isHidden(); }
 void Window::showDiff(const DiffWant &w) {
     const bool was = diffOpen(); m_diff->open(w); m_diff->setVisible(true); m_git->setViewing(true);
-    if (!was) m_repo->setSizes({300, qMax(300, m_repo->width() - 300)});
+    if (!was) { auto *t = m_git->findChild<QTabBar *>(); const int left = qMax(300, t ? t->sizeHint().width() + 28 : 0); m_repo->setSizes({left, qMax(300, m_repo->width() - left)}); } // mit grosser Schrift braucht die Git-Leiste mehr Platz
 }
 void Window::closeDiff() {
     if (!diffOpen()) return;

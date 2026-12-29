@@ -37,8 +37,19 @@ jobs:
           pg="$brew/opt/postgresql@17/bin"; sock=$(mktemp -d /tmp/pg.XXXX)
           LC_ALL=C "$pg/initdb" -D "$sock/data" -U tester -A trust > /dev/null
           LC_ALL=C "$pg/pg_ctl" -D "$sock/data" -o "-k $sock -p 54329 -c listen_addresses=''" -l "$sock/log" -w start > /dev/null
-          DYLD_FALLBACK_LIBRARY_PATH="$brew/opt/mariadb-connector-c/lib/mariadb:$brew/opt/mariadb-connector-c/lib:$brew/lib:/usr/lib" SNUFFLE_PGSOCK="$sock" SNUFFLE_KEYRING=1 SNUFFLE_SHOTS="$PWD/../shots" ./test
+          DYLD_FALLBACK_LIBRARY_PATH="$brew/opt/mariadb-connector-c/lib/mariadb:$brew/opt/mariadb-connector-c/lib:$brew/lib:/usr/lib" SNUFFLE_PGSOCK="$sock" SNUFFLE_SHOTS="$PWD/../shots" ./test
           "$pg/pg_ctl" -D "$sock/data" -m immediate stop > /dev/null
+      - name: Test the keychain
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: |
+          chain="$RUNNER_TEMP/test.keychain-db" # an own, unlocked one, so that macOS has nothing to ask
+          security create-keychain -p test "$chain"
+          security set-keychain-settings "$chain"
+          security unlock-keychain -p test "$chain"
+          security list-keychains -d user -s "$chain"
+          security default-keychain -d user -s "$chain"
+          SNUFFLE_KEYRING=1 QTEST_FUNCTION_TIMEOUT=60000 ./build-tests/test
       - name: Start the finished app
         run: |
           app="$PWD/build-mac/Snuffle.app/Contents/MacOS/Snuffle"

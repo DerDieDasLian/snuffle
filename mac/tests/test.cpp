@@ -24,6 +24,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QtTest>
 static void put(const QString &p, const QByteArray &d) { QDir().mkpath(QFileInfo(p).path()); QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly)); f.write(d); }
 static QByteArray get(const QString &p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<fehlt>"); }
@@ -80,18 +81,28 @@ private slots:
         auto x = DbDriver::make("postgres"); DbConfig c; c.host = sock; c.port = "54329"; c.db = "postgres"; c.user = "tester"; bool need = false; QCOMPARE(x->open(c, {}, &need), ""); QCOMPARE(x->run("SELECT 40 + 2", 10, false).rows.value(0).value(0), "42"); QVERIFY(!x->run("CREATE TABLE x(a int)", 10, false).error.isEmpty());
     }
     void mariadbLibrary() { QLibrary l("mariadb", 3); if (!l.load()) { if (qEnvironmentVariableIsSet("CI")) QFAIL(qPrintable(l.errorString())); QSKIP("libmariadb fehlt"); } QVERIFY(l.resolve("mysql_real_connect")); }
-    void keychain() {
-        if (!qEnvironmentVariableIsSet("SNUFFLE_KEYRING")) QSKIP("kein Test-Schluesselbund");
-        const QString id = "snuffle-test-" + QString::number(QCoreApplication::applicationPid()); auto clean = qScopeGuard([&] { Secrets::remove(id); });
-        QVERIFY(Secrets::get(id).isNull()); QCOMPARE(Secrets::set(id, "Snuffle: Test", "geheim ü"), ""); QCOMPARE(Secrets::get(id), "geheim ü"); QCOMPARE(Secrets::set(id, "Snuffle: Test", "anders"), ""); QCOMPARE(Secrets::get(id), "anders"); Secrets::remove(id); QVERIFY(Secrets::get(id).isNull());
-    }
     void settings() {
         Window w; w.show(); auto *s = w.showSettings(); auto *nav = s->findChild<QListWidget *>("plain"); QStringList n; for (int i = 0; i < nav->count(); ++i) n << nav->item(i)->data(Qt::UserRole).toString();
         QCOMPARE(n, QStringList({"General", "Appearance", "Sidebar", "Git", "Databases", "About"})); s->showPage("Git"); shot(s, "5-einstellungen.png"); s->showPage("About"); shot(s, "6-ueber.png");
         for (auto look : {"flat", "expressive", "mac"}) { Settings::self()->set("look", look); QCoreApplication::processEvents(); } // baut alles neu auf
     }
 };
+class Keyring : public QObject {
+    Q_OBJECT
+private slots:
+    void keychain() {
+        const QString id = "snuffle-test-" + QString::number(QCoreApplication::applicationPid()); auto clean = qScopeGuard([&] { Secrets::remove(id); });
+        QVERIFY(Secrets::get(id).isNull()); QCOMPARE(Secrets::set(id, "Snuffle: Test", "geheim ü"), ""); QCOMPARE(Secrets::get(id), "geheim ü"); QCOMPARE(Secrets::set(id, "Snuffle: Test", "anders"), ""); QCOMPARE(Secrets::get(id), "anders"); Secrets::remove(id); QVERIFY(Secrets::get(id).isNull());
+    }
+};
 int main(int argc, char **argv) {
+#ifdef Q_OS_MACOS
+    // Ohne Bildschirm nimmt Qt 96 dpi und keine Festbreitenschrift an; ein echter Mac hat 72 dpi und Menlo
+    if (!qEnvironmentVariableIsSet("QT_FONT_DPI")) qputenv("QT_FONT_DPI", "72");
+    QFont::insertSubstitution("Monospace", "Menlo"); QFont::insertSubstitution("monospace", "Menlo");
+#endif
+    // Der Schluesselbund haengt am echten Benutzerordner und wird darum allein geprueft
+    if (qEnvironmentVariableIsSet("SNUFFLE_KEYRING")) { if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen"); QStandardPaths::setTestModeEnabled(true); QApplication app(argc, argv); Keyring t; return QTest::qExec(&t, argc, argv); }
     QTemporaryDir home; qputenv("HOME", home.path().toUtf8()); qputenv("XDG_DATA_HOME", (home.path() + "/.local/share").toUtf8()); QDir().mkpath(home.path() + "/.local/share"); QDir().mkpath(home.path() + "/.Trash"); if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
     put(home.path() + "/.gitconfig", "[user]\nname=T\nemail=t@t\n[init]\ndefaultBranch=main\n"); qputenv("GIT_CONFIG_GLOBAL", (home.path() + "/.gitconfig").toUtf8());
     QSettings::setDefaultFormat(QSettings::IniFormat); QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, home.path() + "/einstellungen");
