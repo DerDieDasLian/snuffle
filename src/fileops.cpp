@@ -1,3 +1,4 @@
+#include "dirmodel.h"
 #include "i18n.h"
 #include "fileops.h"
 #include "settings.h"
@@ -107,6 +108,8 @@ static void copyXattrs(int in, int out) {
         if (l >= 0) fsetxattr(out, &names[i], v.data(), l, 0);
     }
 }
+// Buckets selbst bleiben tabu: sie enthalten schnell alles, und ihre Namen gelten weltweit
+static bool isBucket(const QString &p, Job &j) { if (!isBucketPath(p)) return false; j.fail(base(p), L("Buckets can only be created, renamed or deleted at your provider.")); return true; }
 static bool copyData(int in, int out, qint64 size, Job &j) {
     qint64 start = j.done;
     if (ioctl(out, FICLONE, in) == 0) { j.done += size; return true; } // btrfs/xfs: sofort, ohne Extra-Platz
@@ -193,6 +196,7 @@ static bool copyTree(const QString &src, const QString &dst, Job &j) {
 static void transferOne(const QString &src, const QString &destDir, bool move, Job &j) {
     QString name = base(src);
     struct stat st;
+    if (isBucket(join(destDir, name), j) || (move && isBucket(src, j))) return;
     if (lstat(enc(src), &st) != 0) { j.fail(name, why()); return; }
     bool isDir = S_ISDIR(st.st_mode);
     QString realDest = QFileInfo(destDir).canonicalFilePath(), realSrc = join(QFileInfo(parent(src)).canonicalFilePath(), name);
@@ -209,7 +213,7 @@ static void transferOne(const QString &src, const QString &destDir, bool move, J
         case Conflict::Replace:
             // Ziel, das die Quelle enthaelt, darf nie ersetzt werden
             if (realSrc.startsWith(join(realDest, name) + '/')) { j.fail(name, L("The target contains the source")); return; }
-            if (!QFile::moveToTrash(dst)) {
+            if (!toTrash(dst)) {
                 const Conflict c = j.ask(name, true);
                 if (c == Conflict::Abort) return;
                 if (c == Conflict::Skip) { j.done += measure(src, j); return; }
@@ -269,17 +273,18 @@ void Ops::transfer(const QStringList &src, const QString &dest, bool move) {
 void Ops::trash(const QStringList &p) {
     start(title(p, L("Move “%1” to the trash"), L("Move %1 items to the trash")), [=](Job &j) {
         QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)); // sonst findet Qt keinen Papierkorb
-        for (auto &s : p) { if (j.cancel) break; if (!QFile::moveToTrash(s)) j.fail(base(s), L("There is no trash here. Delete permanently with Shift+Delete")); }
+        for (auto &s : p) { if (j.cancel) break; if (isBucket(s, j)) continue; if (!toTrash(s)) j.fail(base(s), L("There is no trash here. Delete permanently with Shift+Delete")); }
     });
 }
 void Ops::remove(const QStringList &p) {
     start(title(p, L("Delete “%1”"), L("Delete %1 items")), [=](Job &j) {
-        for (auto &s : p) { if (j.cancel) break; QString e; if (!removeTree(s, &e)) j.fail(base(s), e); }
+        for (auto &s : p) { if (j.cancel) break; if (isBucket(s, j)) continue; QString e; if (!removeTree(s, &e)) j.fail(base(s), e); }
     });
 }
 void Ops::rename(const QString &path, const QString &name) {
     start(L("Rename"), [=, this](Job &j) {
         if (name.trimmed().isEmpty() || name == "." || name == ".." || name.contains('/')) { j.fail(name, L("Invalid name")); return; }
+        if (isBucket(path, j)) return;
         QString to = join(::parent(path), name);
         if (renameSafe(enc(path), enc(to)) != 0) j.fail(base(path), why()); else emit created(to);
     });
@@ -288,6 +293,7 @@ void Ops::mkdir(const QString &path) {
     start(L("New folder"), [=, this](Job &j) {
         QString n = base(path);
         if (n.trimmed().isEmpty() || n == "." || n == "..") { j.fail(n, L("Invalid name")); return; }
+        if (isBucket(path, j)) return;
         if (::mkdir(enc(path), 0777) != 0) j.fail(n, why()); else emit created(path);
     });
 }
@@ -418,6 +424,6 @@ static void unzipOne(const QString &file, const QString &destDir, Job &j, Ops *o
 void Ops::unzip(const QStringList &files, const QString &destDir) {
     start(title(files, L("Extract “%1”"), L("Extract %1 archives")), [=, this](Job &j) {
         for (auto &f : files) j.total += QFileInfo(f).size();
-        for (auto &f : files) { if (j.cancel) break; unzipOne(f, destDir, j, this); }
+        for (auto &f : files) { if (j.cancel || isBucket(join(destDir, base(f)), j)) break; unzipOne(f, destDir, j, this); }
     });
 }

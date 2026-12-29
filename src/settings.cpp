@@ -107,6 +107,7 @@ const QList<Pref> &Settings::prefs() {
         {"prevTextKb", "Preview", "Limits", "Read text up to", P::Int, 64, 4, 4096, " KB"},
         {"prevPixels", "Preview", "Limits", "Load images up to", P::Int, 1200, 200, 6000, " px"},
         {"prevRemoteMb", "Preview", "Limits", "On servers up to", P::Int, 20, 0, 2000, " MB"},
+        {"prevS3", "Preview", "Limits", "Load previews from S3 storage by themselves", P::Bool, false, 0, 0, "", {}, "Many providers charge for traffic. The space bar always works"},
         {"prevFont", "Preview", "Text", "Font size for text", P::Real, 9.0, 6, 24, " pt"},
         {"prevWrap", "Preview", "Text", "Wrap long lines", P::Bool, false},
         {"prevInfo", "Preview", "Text", "Name and details below the preview", P::Bool, true},

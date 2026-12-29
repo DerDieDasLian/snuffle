@@ -22,7 +22,7 @@
 - **Reinschauen mit der Leertaste.** Bilder, Videos, Musik, PDFs und Text öffnen sich in der Schnellvorschau. Mit `E` kannst du zeichnen, markieren, zuschneiden, Formulare ausfüllen oder PDF-Seiten umsortieren. [Grenzen](README.md#quick-look).
 - **Zwei Ordner nebeneinander, ganz ohne Maus.** Jede Aktion hat ein Kürzel, das du ändern kannst.
 - **Git direkt bei den Dateien.** Repositories klonen, anlegen und auf GitHub hochladen, Branches wechseln, Fetch, Pull, Push, Merge und Konflikte lösen.
-- **Server fühlen sich wie Ordner an.** SFTP, FTP und Windows-Freigaben.
+- **Server fühlen sich wie Ordner an.** SFTP, FTP, Windows-Freigaben und S3-Speicher wie Hetzner Object Storage öffnen sich in derselben Liste.
 - **Datenbanken inklusive.** PostgreSQL, MySQL, MariaDB und SQLite-Dateien. Verbindungs-Link von Neon, Supabase und Co. einfügen, Tabellen ansehen, Zeilen bearbeiten oder SQL ausführen. Schreibgeschützt, bis du Schreiben erlaubst.
 - **Dateiauswahl für deine anderen Apps.** Mach Snuffle unter „Standard-App“ zum Standard, dann öffnen und speichern Apps mit Desktop-Portal über sein kleines Auswahlfenster.
 - **Vorsichtig mit deinen Daten.** Nichts wird ungefragt überschrieben, halbe Kopien erscheinen nie unter dem echten Namen.

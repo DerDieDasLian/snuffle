@@ -22,6 +22,9 @@ enum Column { ColName, ColDate, ColSize, ColKind, ColCount };
 struct LoadResult { Entries entries; QString error; };
 
 bool isRemotePath(const QString &path);
+QString s3Root(); bool isS3Path(const QString &path);
+bool isBucketPath(const QString &path); // der Bucket selbst, nicht sein Inhalt
+bool toTrash(const QString &path);      // false: hier gibt es keinen Papierkorb
 QString kindOf(const Entry &e);
 QString iconOf(const Entry &e);
 QString humanSize(qint64 b);

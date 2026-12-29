@@ -16,8 +16,13 @@
 
 bool isRemotePath(const QString &p) {
     static const QString root = QString("/run/user/%1/gvfs").arg(getuid());
-    return p.startsWith(root);
+    return p.startsWith(root) || isS3Path(p);
 }
+QString s3Root() { static const QString r = QString("/run/user/%1/snuffle-s3").arg(getuid()); return r; }
+bool isS3Path(const QString &p) { return p.startsWith(s3Root() + '/'); }
+bool isBucketPath(const QString &p) { const QString a = s3Root() + "/account/"; return p.startsWith(a) && p.mid(a.size()).split('/', Qt::SkipEmptyParts).size() == 2; }
+// Auf S3 wuerde Qt einen versteckten Ordner .Trash-1000 im Bucket anlegen und alles dorthin kopieren
+bool toTrash(const QString &p) { return !isS3Path(p) && QFile::moveToTrash(p); }
 bool isArchive(const QString &n) {
     static const char *x[] = {".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.zst", ".tar.bz2", ".tbz2", ".7z", ".rar", ".jar"};
     return std::any_of(std::begin(x), std::end(x), [&](auto e) { return n.endsWith(QLatin1String(e), Qt::CaseInsensitive); });

@@ -1,3 +1,4 @@
+#include "dirmodel.h"
 #include "i18n.h"
 #include "marks.h"
 #include "tags.h"
@@ -135,7 +136,7 @@ QString replaceFile(const QString &fresh, const QString &given) {
     if (QFileInfo(target).exists()) {
         QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)); // sonst findet Qt keinen Papierkorb
         const auto tags = Tags::read(QFile::encodeName(target)); QFile::setPermissions(fresh, QFile::permissions(target)); if (!tags.isEmpty()) Tags::write(fresh, tags);
-        if (!QFile::moveToTrash(target)) { QFile::remove(fresh); return L("The old version could not be moved to the trash, so nothing was changed"); }
+        if (!toTrash(target)) { QFile::remove(fresh); return L("The old version could not be moved to the trash, so nothing was changed"); }
     }
     if (QFile::rename(fresh, target)) return {};
     return L("Could not save. The new version is here: %1").arg(fresh);

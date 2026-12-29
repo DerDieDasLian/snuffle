@@ -16,6 +16,7 @@
 #include "dbview.h"
 #include "preview.h"
 #include "remote.h"
+#include "s3.h"
 #include "tags.h"
 #include "theme.h"
 #include <malloc.h>
@@ -434,6 +435,7 @@ void MainWindow::setSplit(bool on) {
 void MainWindow::openLocation(const QString &loc) {
     static const QRegularExpression remote("^(sftp|ssh|ftp|ftps|smb|dav|davs)://");
     if (loc.startsWith("file://")) { openLocation(QUrl(loc).toLocalFile()); return; }
+    if (loc.startsWith("s3://") && list("servers").contains(loc)) { openS3(loc); return; }
     if (remote.match(loc).hasMatch()) {
         QString uri = Remote::stripPassword(loc);
         m_title->setText(L("Connecting …"));
@@ -480,7 +482,7 @@ void MainWindow::rebuildSidebar() {
     auto fill = [&](const QString &k) {
         if (k == "sideFav") { for (auto &p : favorites()) item(Side::label(p), p, Side::icon(p)); item(L("Trash"), trashDir(), "trash"); }
         else if (k == "sideDrives") { item(L("Computer"), "/", "drive"); for (auto &d : Remote::self()->devices()) if (!isRemotePath(d.path)) item(d.name, d.mounted ? d.path : "dev:" + QString::number(d.id), "drive"); }
-        else if (k == "sideServers") { for (auto &u : list("servers")) { QUrl q(u); item((q.userName().isEmpty() ? "" : q.userName() + "@") + q.host(), "uri:" + u, "server"); } item(L("Connect …"), "add:server", "plus"); }
+        else if (k == "sideServers") { for (auto &u : list("servers")) { if (u.startsWith("s3://")) { item(S3::Config::from(u).name, "uri:" + u, "server"); continue; } QUrl q(u); item((q.userName().isEmpty() ? "" : q.userName() + "@") + q.host(), "uri:" + u, "server"); } item(L("Connect …"), "add:server", "plus"); }
         else if (k == "sideDbs") { for (auto &c : Db::load()) item(c.name, "db:" + c.name, "db"); item(L("Add …"), "add:db", "plus"); }
         else if (k == "sideGit") { for (auto &r : m_repos) item(r.section('/', -1), r, "git"); item(L("Add …"), "add:repo", "plus"); }
         else if (k == "sideTags") for (auto &d : Tags::defs) item(L(d.name), "tag:" + QString::fromUtf8(d.name), {});
@@ -519,7 +521,12 @@ void MainWindow::sideMenu(QPoint p) {
         showMenu(); m.exec(m_side->viewport()->mapToGlobal(p)); return;
     }
     QString l = i->data(Loc).toString(), name = i->text();
-    if (l.startsWith("uri:")) {
+    if (l.startsWith("uri:s3://")) {
+        const QString uri = l.mid(4); const S3::Config c = S3::Config::from(uri);
+        m.addAction(L("Disconnect"), [this, c] { leave(c.mountPoint()); S3::disconnect(this, c, [this](QString e) { if (!e.isEmpty()) error(L("Could not disconnect"), e); }); })->setEnabled(S3::mounted(c.mountPoint()));
+        m.addAction(L("Edit …"), [this, uri] { addServer(uri); });
+        m.addAction(L("Remove from list"), [this, uri, c] { leave(c.mountPoint()); S3::disconnect(this, c, [=, this](QString e) { if (!e.isEmpty()) { error(L("Could not disconnect"), e); return; } auto s = list("servers"); s.removeAll(uri); saveList("servers", s); Db::forget(c.secret()); rebuildSidebar(); }); });
+    } else if (l.startsWith("uri:")) {
         m.addAction(L("Disconnect"), [this, l] { QUrl u(l.mid(4)); for (auto &d : Remote::self()->devices()) if (isRemotePath(d.path) && d.path.contains("host=" + u.host())) { for (auto *q : {m_a, m_b}) if (q->loc().startsWith(d.path.section('/', 0, 5))) q->go(QDir::homePath()); Remote::self()->unmount(d.path, [this](QString e) { if (!e.isEmpty()) error(L("Could not disconnect"), e); }); return; } });
         m.addAction(L("Remove from list"), [this, l] { auto s = list("servers"); s.removeAll(l.mid(4)); saveList("servers", s); rebuildSidebar(); });
     } else if (l.startsWith("db:")) {
@@ -657,14 +664,14 @@ void MainWindow::rename() {
 void MainWindow::trash() {
     auto l = m_active->selectedPaths();
     if (l.isEmpty()) return;
-    if (m_active->dir() == trashDir()) { removeForever(); return; }
+    if (m_active->dir() == trashDir() || isS3Path(l[0])) { removeForever(); return; }
     if (cfgB("confirmTrash") && !ask(this, L("Move to trash?"), l.size() == 1 ? L("Move “%1” to the trash?").arg(l[0].section('/', -1)) : L("Move %1 items to the trash?").arg(l.size()), L("Move to trash"), false, true)) return;
     Ops::self()->trash(l);
 }
 void MainWindow::removeForever() {
     auto l = m_active->selectedPaths();
     if (l.isEmpty()) return;
-    if (ask(this, l.size() == 1 ? L("Delete “%1” permanently?").arg(l[0].section('/', -1)) : L("Delete %1 items permanently?").arg(l.size()), L("This cannot be undone."), L("Delete"), true)) Ops::self()->remove(l);
+    if (ask(this, l.size() == 1 ? L("Delete “%1” permanently?").arg(l[0].section('/', -1)) : L("Delete %1 items permanently?").arg(l.size()), isS3Path(l[0]) ? L("S3 storage has no trash. The files are gone for good.") : L("This cannot be undone."), L("Delete"), true)) Ops::self()->remove(l);
 }
 void MainWindow::toggleTag(const QString &t) {
     auto s = m_active->selected();
@@ -696,20 +703,72 @@ static bool runForm(QDialog &d, QFormLayout *f) {
     d.setMinimumWidth(460);
     return d.exec() == QDialog::Accepted;
 }
-void MainWindow::addServer() {
-    QDialog d(this); d.setWindowTitle(L("Connect to server"));
-    auto *f = new QFormLayout(&d);
-    auto *type = new Dropdown; type->addItem("SSH / SFTP", "sftp"); type->addItem(L("FTP (not encrypted)"), "ftp"); type->addItem(L("FTP with TLS"), "ftps"); type->addItem(L("Windows share (SMB)"), "smb");
+void MainWindow::addServer(const QString &old) {
+    const S3::Config was = old.isEmpty() ? S3::Config{} : S3::Config::from(old);
+    QDialog d(this); d.setObjectName("server"); d.setWindowTitle(old.isEmpty() ? L("Connect to server") : L("Edit storage"));
+    auto *f = new QFormLayout(&d); f->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto *type = new Dropdown; type->setObjectName("kind"); type->addItem("SSH / SFTP", "sftp"); type->addItem(L("FTP (not encrypted)"), "ftp"); type->addItem(L("FTP with TLS"), "ftps"); type->addItem(L("Windows share (SMB)"), "smb"); type->addItem(L("S3 / Object Storage"), "s3");
     auto *host = new QLineEdit, *user = new QLineEdit, *path = new QLineEdit; auto *port = new QSpinBox;
     port->setRange(0, 65535); port->setButtonSymbols(QAbstractSpinBox::NoButtons); port->setSpecialValueText(L("Default")); host->setPlaceholderText(L("example.org or a name from ~/.ssh/config")); path->setPlaceholderText(L("optional, e.g. /var/www"));
     f->addRow(L("Kind"), type); f->addRow(L("Server"), host); f->addRow(L("Port"), port); f->addRow(L("User"), user); f->addRow(L("Folder"), path);
-    host->setFocus();
-    if (!runForm(d, f) || host->text().trimmed().isEmpty()) return;
+    // S3
+    auto *prov = new Dropdown; prov->setObjectName("provider"); for (auto &[t, k] : {std::pair{"Hetzner", "hetzner"}, {"Amazon AWS", "aws"}, {"Cloudflare R2", "r2"}, {"Backblaze B2", "b2"}}) prov->addItem(t, k); prov->addItem(L("Other"), "other");
+    auto *place = new Dropdown; place->setObjectName("place"); place->addItem("Falkenstein (fsn1)", "fsn1"); place->addItem(L("Nuremberg") + " (nbg1)", "nbg1"); place->addItem("Helsinki (hel1)", "hel1");
+    auto edit = [](const char *n, const QString &text, const QString &hint = {}) { auto *e = new QLineEdit(text); e->setObjectName(n); e->setPlaceholderText(hint); return e; };
+    auto *end = edit("endpoint", was.endpoint), *region = edit("region", was.region), *key = edit("key", was.key), *secret = edit("secret", {}, old.isEmpty() ? QString() : L("Leave empty to keep it")), *bucket = edit("bucket", was.bucket, L("empty: show all buckets")), *name = edit("name", was.name); secret->setEchoMode(QLineEdit::Password);
+    auto *save = new QCheckBox(L("Save the secret key in the system keyring")); save->setObjectName("save"); save->setChecked(was.save);
+    auto *info = new QLabel; info->setObjectName("dim"); info->setWordWrap(true); info->setTextFormat(Qt::PlainText); info->setMinimumHeight(QFontMetrics(font()).height() * 2); info->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    f->addRow(L("Provider"), prov); f->addRow(L("Location"), place); f->addRow(L("Server"), end); f->addRow(L("Region"), region); f->addRow(L("Access key"), key); f->addRow(L("Secret key"), secret); f->addRow("Bucket", bucket); f->addRow(L("Display name"), name); f->addRow(save); f->addRow(info);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Cancel); auto *ok = bb->addButton(L("Connect"), QDialogButtonBox::AcceptRole); f->addRow(bb);
+    connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept); connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject); d.setMinimumWidth(500);
+    if (!old.isEmpty()) { type->setCurrentIndex(type->findData("s3")); f->setRowVisible(type, false); prov->setCurrentIndex(qMax(0, prov->findData(was.provider))); place->setCurrentIndex(qMax(0, place->findData(was.region))); }
+    QStringList taken; for (auto &u : list("servers")) if (u.startsWith("s3:") && u != old) taken << S3::Config::from(u).name.toLower();
+    auto read = [&] {
+        S3::Config c; c.provider = prov->currentData().toString(); c.key = key->text().trimmed(); c.bucket = bucket->text().trimmed(); c.save = save->isChecked(); c.region = region->text().trimmed(); c.endpoint = end->text().trimmed();
+        if (c.provider == "hetzner") { c.region = place->currentData().toString(); c.endpoint = c.region + ".your-objectstorage.com"; } else if (c.provider == "aws") { if (c.region.isEmpty()) c.region = "eu-central-1"; c.endpoint = "s3." + c.region + ".amazonaws.com"; } else if (c.provider == "r2") c.region = "auto";
+        if (!c.endpoint.isEmpty() && !c.endpoint.contains("://")) c.endpoint.prepend("https://"); while (c.endpoint.endsWith('/')) c.endpoint.chop(1);
+        if (c.provider == "b2" && c.region.isEmpty()) c.region = c.endpoint.section("s3.", 1).section('.', 0, 0);
+        const QString base = S3::cleanName(name->text()).isEmpty() ? (c.bucket.isEmpty() ? prov->currentText() : S3::cleanName(c.bucket)) : S3::cleanName(name->text()); c.name = base; for (int n = 2; taken.contains(c.name.toLower()); ++n) c.name = base + ' ' + QString::number(n);
+        return c; };
+    auto check = [&] {
+        const bool s3 = type->currentData() == "s3"; const QString p = prov->currentData().toString(); for (QWidget *w : std::initializer_list<QWidget *>{host, port, user, path}) f->setRowVisible(w, !s3);
+        for (QWidget *w : std::initializer_list<QWidget *>{prov, key, secret, bucket, name, save, info}) f->setRowVisible(w, s3);
+        f->setRowVisible(place, s3 && p == "hetzner"); f->setRowVisible(end, s3 && p != "hetzner" && p != "aws"); f->setRowVisible(region, s3 && (p == "aws" || p == "other"));
+        end->setPlaceholderText(p == "r2" ? "….r2.cloudflarestorage.com" : p == "b2" ? "s3.eu-central-003.backblazeb2.com" : "s3.example.org"); region->setPlaceholderText(p == "aws" ? "eu-central-1" : L("optional"));
+        const S3::Config c = read(); const QUrl u(c.endpoint); const bool there = u.isValid() && !u.host().isEmpty() && u.userInfo().isEmpty() && (u.scheme() == "https" || u.scheme() == "http");
+        info->setText(S3::program().isEmpty() ? L("This needs the program “rclone”. Install it, then try again:") + ' ' + S3::installHint() : u.scheme() == "http" ? L("Without https, others in the network can read your files.") : p == "hetzner" ? L("You create both keys in the Hetzner Console under Security, S3 credentials.") : L("S3 has no trash: what you delete there is gone."));
+        ok->setEnabled(!s3 ? !host->text().trimmed().isEmpty() : !S3::program().isEmpty() && there && !c.key.isEmpty() && !c.bucket.contains('/') && (!old.isEmpty() || !secret->text().trimmed().isEmpty())); ok->setDefault(true); };
+    for (auto *e : {host, end, region, key, secret, bucket, name}) connect(e, &QLineEdit::textChanged, &d, check); for (auto *c : {type, prov, place}) connect(c, &QComboBox::currentIndexChanged, &d, [&] { check(); d.adjustSize(); }); check();
+    (old.isEmpty() ? host : key)->setFocus();
+    if (d.exec() != QDialog::Accepted) return;
+    if (type->currentData() == "s3") {
+        S3::Config c = read(); QString pw = secret->text().trimmed(); if (pw.isEmpty()) pw = Db::password(was.secret());
+        if (old.isEmpty()) { openS3(c.uri(), pw); return; }
+        leave(was.mountPoint()); S3::disconnect(this, was, [=, this](QString e) { if (!e.isEmpty()) { error(L("Could not disconnect"), e); return; }
+            auto l = list("servers"); const int i = l.indexOf(old); if (i >= 0) l[i] = c.uri(); saveList("servers", l); if (was.key != c.key || was.endpoint != c.endpoint || !c.save) Db::forget(was.secret()); rebuildSidebar(); openS3(c.uri(), pw); });
+        return;
+    }
     QUrl u; u.setScheme(type->currentData().toString()); u.setHost(host->text().trimmed()); u.setUserName(user->text().trimmed());
     if (port->value()) u.setPort(port->value());
     QString p = path->text().trimmed(); if (!p.isEmpty()) u.setPath(p.startsWith('/') ? p : '/' + p);
     if (!u.isValid() || u.host().isEmpty()) { error(L("Invalid address"), host->text()); return; }
     openLocation(u.toString(QUrl::FullyEncoded));
+}
+void MainWindow::leave(const QString &root) { for (auto *q : {m_a, m_b}) if (q->loc() == root || q->loc().startsWith(root + '/')) q->go(QDir::homePath()); }
+void MainWindow::openS3(const QString &uri, const QString &secret) {
+    const S3::Config c = S3::Config::from(uri); if (c.name.isEmpty()) return;
+    m_title->setText(L("Connecting …")); QPointer<Pane> p = m_active;
+    S3::connect(this, c, secret, [this, uri, c, p](S3::Trouble t, QString err) {
+        refreshUi();
+        if (t == S3::Secret) {
+            bool ok; const QString pw = QInputDialog::getText(this, c.name, (err.isEmpty() ? QString() : err + "\n\n") + L("Secret key for “%1”:").arg(c.key), QLineEdit::Password, {}, &ok).trimmed();
+            if (ok && !pw.isEmpty()) openS3(uri, pw); return;
+        }
+        if (t != S3::None) { error(L("Could not connect"), err); return; }
+        if (!err.isEmpty()) error(L("Password not saved"), err);
+        auto l = list("servers"); if (!l.contains(uri)) saveList("servers", l << uri);
+        rebuildSidebar(); if (p) p->go(c.mountPoint());
+    });
 }
 // In die Liste aufnehmen und auf Wunsch gleich oeffnen
 void MainWindow::takeRepo(const QString &root, bool open) {

@@ -11,7 +11,7 @@ public:
     QString text() const;
     void applyPrefs();
     struct Result { QImage img; QString text, extra; };
-    static Result make(const Entry &e, const Cancel &c); // laeuft im Hintergrund, auch fuer die Schnellvorschau
+    static Result make(const Entry &e, const Cancel &c, bool wanted = true); // laeuft im Hintergrund, auch fuer die Schnellvorschau
     bool hasImage() const { return !m_img.isNull(); }
 protected:
     void resizeEvent(QResizeEvent *) override { place(); }

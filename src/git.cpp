@@ -283,7 +283,7 @@ QString discard(const QString &root, const QList<RepoFile> &files) {
     QStringList done, back; QString bad;
     for (auto &p : all) {
         const QString full = root + '/' + p; const QFileInfo i(full);
-        if (i.isSymLink() ? !QFile::remove(full) : i.exists() && !QFile::moveToTrash(full)) { bad = p; break; }
+        if (i.isSymLink() ? !QFile::remove(full) : i.exists() && !toTrash(full)) { bad = p; break; }
         done << p; if (known.contains(p)) back << p;
     }
     QString e; if (!done.isEmpty()) e = exec(root, QStringList{"reset", "-q", "--"} + done);
@@ -351,7 +351,7 @@ QString solve(const QString &root, const QString &path, const QByteArray &seen, 
 QString solveWhole(const QString &root, const QString &path, bool second) {
     const ConflictFile c = loadConflict(root, path); if (!c.ok || c.module) return L("The file has changed in the meantime. Check the changes again.");
     const QString full = root + '/' + path; const QFileInfo i(full);
-    if (i.isSymLink() ? !QFile::remove(full) : i.exists() && !QFile::moveToTrash(full)) return L("“%1” could not be moved to the trash, so it was not changed.").arg(path);
+    if (i.isSymLink() ? !QFile::remove(full) : i.exists() && !toTrash(full)) return L("“%1” could not be moved to the trash, so it was not changed.").arg(path);
     if (second ? !c.hasB : !c.hasA) return exec(root, {"rm", "-q", "--", path});
     if (const QString e = exec(root, {"checkout", second ? "--theirs" : "--ours", "--", path}); !e.isEmpty()) return e;
     return exec(root, {"add", "--", path});

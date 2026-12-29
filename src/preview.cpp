@@ -46,7 +46,7 @@ static QImage thumbnailer(const QString &prog, const QStringList &args, const Ca
     if (p.state() != QProcess::NotRunning) { p.kill(); p.waitForFinished(500); return {}; }
     return QImage::fromData(p.readAllStandardOutput());
 }
-Preview::Result Preview::make(const Entry &e, const Cancel &c) {
+Preview::Result Preview::make(const Entry &e, const Cancel &c, bool wanted) {
     Result r;
     QString p = e.path(), k = iconOf(e);
     bool remote = isRemotePath(p);
@@ -55,6 +55,7 @@ Preview::Result Preview::make(const Entry &e, const Cancel &c) {
         return r;
     }
     if (!S_ISREG(e.mode) || *c) return r;
+    if (!wanted && isS3Path(p) && !cfgB("prevS3")) { r.extra = L("Press Space to load it"); return r; }
     if (remote && e.size > cfgI("prevRemoteMb") * 1000000LL) { r.extra = L("Previews of large files on servers are off"); return r; }
     if (k == "image") {
         QImageReader rd(p);
@@ -114,7 +115,7 @@ void Preview::show(const Entry *e, int count, qint64 size) {
     m_info->setText(info);
     place();
     auto c = m_cancel;
-    QtConcurrent::run([en = *e, c] { return make(en, c); }).then(this, [this, c, info](Result r) {
+    QtConcurrent::run([en = *e, c] { return make(en, c, false); }).then(this, [this, c, info](Result r) {
         if (*c) return;
         m_img = r.img;
         if (!r.extra.isEmpty()) m_info->setText(info + '\n' + r.extra);

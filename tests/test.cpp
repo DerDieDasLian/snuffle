@@ -1,3 +1,4 @@
+#include "s3.h"
 #include "agent.h"
 #include "../src/chooser.h"
 #include "../src/defaults.h"
@@ -908,6 +909,60 @@ private slots:
         p->showFiles({"src/cart.ts"}); idle(); v->text()->setUnit(1); QTest::keyClick(v->text(), Qt::Key_Space); idle(); QVERIFY(w.grab().save(out + "/changes.png"));
         p->commit("Round prices"); idle(); g({"commit", "-qam", "Lower tax"}); p->merge("discount"); idle(); QCOMPARE(p->state().busy, "merge"); p->showFiles({"src/cart.ts"}); idle(); QCOMPARE(v->text()->units().size(), 2); v->text()->setFocus(); v->text()->setUnit(0); QTest::keyClick(v->text(), Qt::Key_1); idle(); QVERIFY(w.grab().save(out + "/conflict.png"));
         qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
+    }
+    // S3 ueber rclone. Ohne SNUFFLE_S3 (Adresse eines Testservers mit Schluessel test/testtest) startet der Test rclones eigenen Server
+    void s3() {
+        // Angaben ueberstehen das Speichern, der geheime Schluessel ist nie dabei
+        S3::Config c; c.name = "Mein /Speicher + 1"; c.provider = "other"; c.region = "eu"; c.key = "te st&=%+"; c.bucket = "a.b-c"; c.endpoint = "https://s3.example.org:9000"; auto e = S3::Config::from(c.uri()); QCOMPARE(e.name, "Mein Speicher + 1"); QCOMPARE(e.key, c.key); QCOMPARE(e.bucket, c.bucket); QCOMPARE(e.endpoint, c.endpoint); QVERIFY(e.save); QCOMPARE(e.mountPoint(), s3Root() + "/bucket/Mein Speicher + 1");
+        QCOMPARE(S3::cleanName("../../x"), ".. x"); QCOMPARE(S3::cleanName(".."), ""); QVERIFY(isRemotePath(e.mountPoint())); QVERIFY(isBucketPath(s3Root() + "/account/N/bilder")); QVERIFY(!isBucketPath(s3Root() + "/account/N/bilder/x")); QVERIFY(!isBucketPath(s3Root() + "/bucket/N/x"));
+        QVERIFY(S3::explain("2026/01/01 10:00:00 ERROR : StatusCode: 403, AccessDenied", c).contains("a.b-c"));
+        const QString rc = S3::program(); if (rc.isEmpty() || !QFileInfo("/dev/fuse").isWritable() || !QFileInfo(s3Root().section('/', 0, 3)).isWritable()) QSKIP("rclone oder FUSE fehlt");
+        QProcess srv; QString at = qEnvironmentVariable("SNUFFLE_S3"); auto stop = qScopeGuard([&] { srv.kill(); srv.waitForFinished(); });
+        if (at.isEmpty()) {
+            QTcpServer free; QVERIFY(free.listen(QHostAddress::LocalHost)); const QString where = "127.0.0.1:" + QString::number(free.serverPort()); free.close(); at = "http://" + where; qputenv("RCLONE_S3_DIRECTORY_MARKERS", "false"); // rclones Server kennt die Ordner-Marken nicht
+            QDir().mkpath(r + "/srv/fotos"); srv.start(rc, {"serve", "s3", r + "/srv", "--addr", where, "--auth-key", "test,testtest", "--config", ""}); if (!srv.waitForStarted() || srv.waitForFinished(700)) QSKIP("dieses rclone hat keinen S3-Server");
+        }
+        c = {}; c.name = "test-" + QString::number(QCoreApplication::applicationPid()); c.provider = "other"; c.endpoint = at; c.region = "us-east-1"; c.key = "test"; c.save = false; const QString m = c.mountPoint();
+        S3::Trouble t; QString err; bool done; auto go = [&](const S3::Config &k, const QString &pw) { done = false; S3::connect(this, k, pw, [&](S3::Trouble x, QString y) { t = x; err = y; done = true; }); QTRY_VERIFY_WITH_TIMEOUT(done, 60000); };
+        auto off = qScopeGuard([&] { QProcess::execute("fusermount3", {"-uz", m}); });
+        go(c, {}); QCOMPARE(t, S3::Secret); if (qEnvironmentVariableIsEmpty("SNUFFLE_S3")) { go(c, "falsch"); QCOMPARE(t, S3::Secret); QCOMPARE(err, L("The access key or the secret key is wrong.")); }
+        { auto x = c; x.bucket = "gibtsnicht"; go(x, "testtest"); QCOMPARE(t, S3::Other); QVERIFY2(err.contains("gibtsnicht"), qPrintable(err)); x = c; x.endpoint = "http://127.0.0.1:1"; go(x, "testtest"); QCOMPARE(t, S3::Other); QVERIFY2(err.contains("127.0.0.1:1"), qPrintable(err)); QVERIFY(!S3::mounted(x.mountPoint())); }
+        go(c, "testtest"); QCOMPARE(err, ""); QCOMPARE(t, S3::None); QVERIFY(S3::mounted(m)); go(c, "testtest"); QCOMPARE(t, S3::None); // schon da
+        const QString b = m + "/fotos"; auto ok = [&] { waitOps(); const QString x = errs.join(';'); errs.clear(); return x; }; errs.clear();
+        QByteArray big(12 << 20, 'x'); for (int i = 0; i < big.size(); i += 4097) big[i] = char(i); put(r + "/hoch/ä ö.txt", "hallo"); put(r + "/hoch/unter/gross.bin", big); put(r + "/einzeln.txt", "eins");
+        Ops::self()->transfer({r + "/hoch"}, b, false); QCOMPARE(ok(), ""); QCOMPARE(get(b + "/hoch/ä ö.txt"), "hallo"); QVERIFY(get(b + "/hoch/unter/gross.bin") == big);
+        Ops::self()->transfer({r + "/einzeln.txt"}, b, true); QCOMPARE(ok(), ""); QVERIFY(!QFile::exists(r + "/einzeln.txt")); QCOMPARE(get(b + "/einzeln.txt"), "eins");
+        Ops::self()->rename(b + "/hoch", "neu"); QCOMPARE(ok(), ""); QVERIFY(get(b + "/neu/unter/gross.bin") == big); QVERIFY(!QFile::exists(b + "/hoch"));
+        // Ersetzen fragt nach, weil es keinen Papierkorb gibt; ohne Ja bleibt die alte Fassung
+        put(r + "/einzeln.txt", "zwei"); int asked = 0; auto *ops = Ops::self(); ops->onConflict = [](auto &, bool *) { return Conflict::Replace; }; ops->onNoTrash = [&](auto &, bool *) { ++asked; return asked == 1 ? Conflict::Skip : Conflict::Replace; };
+        ops->transfer({r + "/einzeln.txt"}, b, false); QCOMPARE(ok(), ""); QCOMPARE(get(b + "/einzeln.txt"), "eins"); ops->transfer({r + "/einzeln.txt"}, b, false); QCOMPARE(ok(), ""); QCOMPARE(asked, 2); QCOMPARE(get(b + "/einzeln.txt"), "zwei"); ops->onConflict = ops->onNoTrash = nullptr;
+        { QFile f(b + "/einzeln.txt"); QVERIFY(f.open(QIODevice::ReadWrite)); f.write("Z"); f.close(); QCOMPARE(get(b + "/einzeln.txt"), "Zwei"); } // andere Programme bearbeiten an Ort und Stelle
+        ops->trash({b + "/einzeln.txt"}); QVERIFY(!ok().isEmpty()); QVERIFY(QFile::exists(b + "/einzeln.txt")); QCOMPARE(QDir(b).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), QStringList({"einzeln.txt", "neu"}));
+        // Buckets bleiben stehen
+        ops->remove({b}); QVERIFY(ok().contains("fotos")); ops->rename(b, "x"); QVERIFY(!ok().isEmpty()); ops->mkdir(m + "/neuerbucket"); QVERIFY(!ok().isEmpty()); ops->transfer({r + "/hoch"}, m, false); QVERIFY(!ok().isEmpty()); ops->transfer({b}, r, true); QVERIFY(!ok().isEmpty()); QVERIFY(QFile::exists(b + "/einzeln.txt")); QCOMPARE(QDir(m).entryList(QDir::Dirs | QDir::NoDotAndDotDot), QStringList{"fotos"});
+        ops->remove({b + "/neu"}); QCOMPARE(ok(), ""); QVERIFY(!QFile::exists(b + "/neu"));
+        // Faellt der Server weg, gilt ein Verschieben nicht als gelungen und das Original bleibt
+        if (srv.state() == QProcess::Running) { srv.kill(); srv.waitForFinished(); put(r + "/wichtig.txt", "wichtig"); ops->transfer({r + "/wichtig.txt"}, b, true); QTRY_VERIFY_WITH_TIMEOUT(ops->active().isEmpty(), 60000); QVERIFY(!ok().isEmpty()); QCOMPARE(get(r + "/wichtig.txt"), "wichtig"); }
+        else { ops->mkdir(b + "/leer"); QCOMPARE(ok(), ""); done = false; S3::disconnect(this, c, [&](QString x) { err = x; done = true; }); QTRY_VERIFY(done); QCOMPARE(err, ""); go(c, "testtest"); QVERIFY(QFileInfo(b + "/leer").isDir()); } // leere Ordner bleiben
+        done = false; S3::disconnect(this, c, [&](QString x) { err = x; done = true; }); QTRY_VERIFY_WITH_TIMEOUT(done, 20000); QCOMPARE(err, ""); QVERIFY(!S3::mounted(m)); QVERIFY(!QFile::exists(m)); qunsetenv("RCLONE_S3_DIRECTORY_MARKERS");
+    }
+    // Dialog, Seitenleiste und Vorschau. Verbinden nur mit eigenem Testserver in SNUFFLE_S3
+    void s3Window() {
+        if (S3::program().isEmpty()) { QDir().mkpath(r + "/bin"); put(r + "/bin/rclone", "#!/bin/sh\nexit 1\n"); QFile::setPermissions(r + "/bin/rclone", QFile::Permissions(0x7755)); qputenv("PATH", (r + "/bin:" + qEnvironmentVariable("PATH")).toUtf8()); }
+        QSettings().setValue("servers", QStringList()); QSettings().setValue("sideHidden", QStringList()); const QString at = qEnvironmentVariable("SNUFFLE_S3"), out = qEnvironmentVariable("SNUFFLE_SHOTS"); MainWindow w(r); w.show();
+        auto form = [&](std::function<void(QDialog *, QPushButton *)> fn) { bool hit = false; QTimer::singleShot(150, this, [&] { auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget()); if (!d || d->objectName() != "server") return; hit = true; QPushButton *ok = nullptr; auto *bb = d->findChild<QDialogButtonBox *>(); for (auto *b : bb->buttons()) if (bb->buttonRole(b) == QDialogButtonBox::AcceptRole) ok = qobject_cast<QPushButton *>(b); fn(d, ok); if (d->isVisible()) d->reject(); }); w.action("server")->trigger(); return hit; };
+        auto pick = [](QDialog *d, const char *box, const char *v) { auto *c = d->findChild<QComboBox *>(box); c->setCurrentIndex(c->findData(v)); }; auto type = [](QDialog *d, const char *n, const QString &t) { d->findChild<QLineEdit *>(n)->setText(t); };
+        QVERIFY(form([&](QDialog *d, QPushButton *ok) {
+            QVERIFY(!ok->isEnabled()); QVERIFY(!d->findChild<QLineEdit *>("key")->isVisible()); pick(d, "kind", "s3"); QVERIFY(d->findChild<QComboBox *>("place")->isVisible()); QVERIFY(!d->findChild<QLineEdit *>("endpoint")->isVisible()); type(d, "key", "ABCDEF123456"); QVERIFY(!ok->isEnabled()); type(d, "secret", "geheim"); QVERIFY(ok->isEnabled());
+            if (!out.isEmpty()) { QTest::qWait(150); d->grab().save(out + "/s3.png"); } pick(d, "provider", "r2"); QVERIFY(!ok->isEnabled()); type(d, "endpoint", "konto.r2.cloudflarestorage.com"); QVERIFY(ok->isEnabled()); type(d, "endpoint", "https://a:b@c"); QVERIFY(!ok->isEnabled()); pick(d, "kind", "sftp"); QVERIFY(!ok->isEnabled()); }));
+        QVERIFY(QSettings().value("servers").toStringList().isEmpty()); if (at.isEmpty()) return;
+        const QString name = "fenster-" + QString::number(QCoreApplication::applicationPid()), m = s3Root() + "/bucket/" + name; auto off = qScopeGuard([&] { QProcess::execute("fusermount3", {"-uz", m}); });
+        QVERIFY(form([&](QDialog *d, QPushButton *ok) { pick(d, "kind", "s3"); pick(d, "provider", "other"); type(d, "endpoint", at); type(d, "key", "test"); type(d, "secret", "testtest"); type(d, "bucket", "fotos"); type(d, "name", name); d->findChild<QCheckBox *>("save")->setChecked(false); ok->click(); }));
+        QTRY_COMPARE_WITH_TIMEOUT(w.left()->dir(), m, 40000); auto l = QSettings().value("servers").toStringList(); QCOMPARE(l.size(), 1); QVERIFY(!l[0].contains("testtest")); QVERIFY(!w.sidebar()->findItems(name, Qt::MatchExactly).isEmpty());
+        QImage im(40, 30, QImage::Format_RGB32); im.fill(Qt::red); im.save(m + "/bild.png"); w.left()->reload(); QTRY_VERIFY(w.left()->model()->rowCount() >= 1); w.left()->select("bild.png"); auto en = *w.left()->current(); auto c = std::make_shared<std::atomic<bool>>(false); QVERIFY(Preview::make(en, c, false).img.isNull()); QVERIFY(!Preview::make(en, c).img.isNull()); if (!out.isEmpty()) { QTest::qWait(500); w.grab().save(out + "/s3-fenster.png"); }
+        // Entf loescht endgueltig und sagt das auch
+        QString said; QTimer::singleShot(200, this, [&] { auto *b = qobject_cast<Alert *>(QApplication::activeModalWidget()); if (!b) return; for (auto *x : b->findChildren<QLabel *>()) said += x->text(); b->buttons().last()->click(); }); w.action("trash")->trigger(); QVERIFY2(said.contains("S3"), qPrintable(said)); waitOps(); QVERIFY(!QFile::exists(m + "/bild.png")); QVERIFY(!QFile::exists(m + "/.Trash-1000"));
+        w.left()->go(r); QTRY_COMPARE(w.left()->dir(), r); bool done = false; QString err; S3::disconnect(this, S3::Config::from(l[0]), [&](QString e) { err = e; done = true; }); QTRY_VERIFY_WITH_TIMEOUT(done, 20000); QCOMPARE(err, ""); QSettings().setValue("servers", QStringList());
     }
     void remote() { // SNUFFLE_URI=ftp://… oder sftp://… auf einen Wegwerf-Server
         QString uri = qEnvironmentVariable("SNUFFLE_URI"); if (uri.isEmpty()) QSKIP("kein Testserver");

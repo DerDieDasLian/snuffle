@@ -38,7 +38,7 @@ private:
     QWidget *buildToolbar(); void buildActions(); void rebuildSidebar(); void activate(Pane *p); void hook(Pane *p);
     void refreshUi(); void applyPrefs(const QString &key); void refreshIcons(); void refreshActive(); void scanRepos(); void showUpdate(); void restart(); void updatePreview(); void openFile(const QString &path); void showMenu(QPoint g); void sideMenu(QPoint p);
     void sideOpen(QListWidgetItem *i); void copyToClipboard(bool cut); void paste(); void newFolder(); void rename();
-    void toggleTag(const QString &t); void toOther(bool move); void addServer(); void addRepo(); void takeRepo(const QString &root, bool open); void initRepo(const QString &dir, const QString &link, const Git::GhRepo *hub = nullptr); void publishRepo(); void publish(const QString &root, const Git::GhRepo &r); void addDb(const struct DbConfig &old);
+    void toggleTag(const QString &t); void toOther(bool move); void addServer(const QString &old = {}); void openS3(const QString &uri, const QString &secret = {}); void leave(const QString &root); void addRepo(); void takeRepo(const QString &root, bool open); void initRepo(const QString &dir, const QString &link, const Git::GhRepo *hub = nullptr); void publishRepo(); void publish(const QString &root, const Git::GhRepo &r); void addDb(const struct DbConfig &old);
     void addDb(); void help();
     void showDiff(const struct DiffWant &w); void closeDiff(); void fitPanel(); void removeForever(); void terminal(); void error(const QString &title, const QString &text); void trash();
     void saveList(const char *key, const QStringList &l) const;

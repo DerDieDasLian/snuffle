@@ -307,6 +307,7 @@ void PathBar::setLoc(const QString &l, const QString &title) {
         QString home = QDir::homePath(), acc;
         QStringList s = l.split('/', Qt::SkipEmptyParts);
         if (l == home || l.startsWith(home + '/')) { m_parts << Part{L("Home"), home, {}}; acc = home; s = l.mid(home.size()).split('/', Qt::SkipEmptyParts); }
+        else if (isS3Path(l) && s.size() > 5) { acc = '/' + s.mid(0, 6).join('/'); m_parts << Part{s[5], acc, {}}; s = s.mid(6); }
         else if (isRemotePath(l) && s.size() > 4) {
             acc = '/' + s.mid(0, 5).join('/');
             QString host = s[4].section("host=", 1).section(',', 0, 0), user = s[4].section("user=", 1).section(',', 0, 0);
@@ -547,6 +548,7 @@ void Pane::apply(Entries n, bool keep) {
 void Pane::refreshGit() {
     if (dir().isEmpty()) return;
     int seq = ++m_gitSeq;
+    if (isS3Path(m_loc)) { m_git = {}; m_gitKnown = true; m_model->setGit({}); updateFooter(); emit gitChanged(); return; } // jede Nachfrage kostet dort Zeit und oft Geld
     Git::status(this, m_loc, [this, seq](GitInfo g) { if (seq != m_gitSeq || isDb()) return; m_git = g; m_gitKnown = true; m_model->setGit(g.status); updateFooter(); emit gitChanged(); });
 }
 void Pane::select(const QString &n) {

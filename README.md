@@ -25,7 +25,7 @@ Snuffle sniffs out your files, repos, servers and databases, all in one small na
 - **Look inside with the space bar.** Pictures, videos, music, PDFs and text open in Quick Look. Press `E` to draw, highlight, crop, fill in forms or rearrange PDF pages. [Limits](#quick-look).
 - **Two folders, no mouse needed.** Split view is one key away (`Ctrl+T`), and every action has a key you can change.
 - **Git where your files are.** Clone or create repositories, publish them to GitHub, see what changed line by line, switch branches, fetch, pull, push, merge and solve conflicts without leaving the folder. Commit single parts of a file, discard changes, undo or change commits, and set unfinished work aside.
-- **Servers feel like folders.** SFTP, FTP and Windows shares open in the same list.
+- **Servers feel like folders.** SFTP, FTP, Windows shares and S3 storage such as Hetzner Object Storage open in the same list.
 - **Databases included.** PostgreSQL, MySQL, MariaDB and SQLite files. Paste a connection link from Neon, Supabase or similar, browse tables, edit rows or run SQL. Connections are read-only until you allow writing.
 - **A file chooser for your other apps.** Make Snuffle the default, and apps that use the desktop portal open and save files through its small chooser window. [Details](#use-it-as-your-default).
 - **Careful with your data.** Half-copied files never appear under their real name, nothing is overwritten without asking, and replaced files go to the trash where there is one.
@@ -69,7 +69,7 @@ make install      # installs to ~/.local, no root needed
 
 On Debian and Ubuntu the packages are `g++ make pkg-config git qmake6 qt6-base-dev libqt6svg6-dev libgl-dev libarchive-dev libpq-dev libsqlite3-dev libsecret-1-dev`.
 
-Optional, for previews: `poppler` (PDF), `poppler-glib` (edit and search PDFs), `mpv` (play video and music), `ffmpegthumbnailer` (video), `ffmpeg` (music covers). For Windows shares: `gvfs-smb`. To list and create repositories on GitHub: `github-cli` (`gh`). For MySQL and MariaDB: `mariadb-libs`.
+Optional, for S3 storage: `rclone`. For previews: `poppler` (PDF), `poppler-glib` (edit and search PDFs), `mpv` (play video and music), `ffmpegthumbnailer` (video), `ffmpeg` (music covers). For Windows shares: `gvfs-smb`. To list and create repositories on GitHub: `github-cli` (`gh`). For MySQL and MariaDB: `mariadb-libs`.
 
 Start it with `snuffle`, or `./snuffle` without installing.
 
