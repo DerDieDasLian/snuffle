@@ -909,6 +909,12 @@ private slots:
         p->commit("Round prices"); idle(); g({"commit", "-qam", "Lower tax"}); p->merge("discount"); idle(); QCOMPARE(p->state().busy, "merge"); p->showFiles({"src/cart.ts"}); idle(); QCOMPARE(v->text()->units().size(), 2); v->text()->setFocus(); v->text()->setUnit(0); QTest::keyClick(v->text(), Qt::Key_1); idle(); QVERIFY(w.grab().save(out + "/conflict.png"));
         qputenv("GIT_CONFIG_GLOBAL", "/dev/null");
     }
+    // Fenster zu, waehrend git oder gh noch laufen: danach darf niemand mehr etwas hineinschreiben
+    void closeWhileBusy() {
+        put(r + "/bin/gh", "#!/bin/sh\nexec sleep 5\n"); put(r + "/bin/git", "#!/bin/sh\nexec sleep 5\n"); for (auto n : {"gh", "git"}) QFile::setPermissions(r + "/bin/" + n, QFile::Permissions(0x7755)); const QByteArray was = qgetenv("PATH"); qputenv("PATH", (r + "/bin:").toUtf8() + was); auto back = qScopeGuard([&] { qputenv("PATH", was); });
+        int late = 0; QElapsedTimer t; t.start(); { QWidget w; Git::ghReady(&w, [&](auto) { ++late; }); Git::ghList(&w, [&](auto, auto) { ++late; }); Git::run(&w, r, {"x"}, [&](auto, auto) { ++late; }); QTest::qWait(100); QCOMPARE(late, 0); }
+        QTest::qWait(200); QCOMPARE(late, 0); QVERIFY2(t.elapsed() < 3000, "Schliessen darf nicht warten");
+    }
     void remote() { // SNUFFLE_URI=ftp://… oder sftp://… auf einen Wegwerf-Server
         QString uri = qEnvironmentVariable("SNUFFLE_URI"); if (uri.isEmpty()) QSKIP("kein Testserver");
         auto *m = Remote::self(); QStringList log; QString path, err; bool done = false;

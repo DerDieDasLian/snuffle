@@ -55,10 +55,14 @@ GitInfo parse(const QByteArray &out, const QString &root, const QString &dir) {
     return g;
 }
 static QStringList base(const QString &root) { return {"-c", "core.fsmonitor=false", "--no-optional-locks", "-C", root}; }
+// Ein Kind von ctx wuerde beim Schliessen des Fensters noch "fertig" melden, wenn dessen Daten schon weg sind. So endet es still.
+static QProcess *process(QObject *ctx) {
+    auto *p = new QProcess; QObject::connect(ctx, &QObject::destroyed, p, [p] { p->disconnect(); p->kill(); p->deleteLater(); }); return p;
+}
 void status(QObject *ctx, const QString &dir, std::function<void(GitInfo)> done) {
     QString root = findRoot(dir);
     if (root.isEmpty()) return done({});
-    auto *p = new QProcess(ctx);
+    auto *p = process(ctx);
     QObject::connect(p, &QProcess::finished, ctx, [=](int code) {
         done(code == 0 ? parse(p->readAllStandardOutput(), root, dir) : GitInfo{});
         p->deleteLater();
@@ -121,7 +125,7 @@ RepoState load(const QString &root, int logCount) {
     return r;
 }
 void run(QObject *ctx, const QString &root, const QStringList &args, std::function<void(bool, QString)> done) {
-    auto *p = new QProcess(ctx);
+    auto *p = process(ctx);
     p->setProcessEnvironment(env());
     p->setProcessChannelMode(QProcess::MergedChannels);
     p->setStandardInputFile(QProcess::nullDevice());
@@ -405,7 +409,7 @@ QString clone(const QString &l, const QString &dest, std::function<bool(int)> ti
 }
 void ghList(QObject *ctx, std::function<void(QList<GhItem>, QString)> done) {
     auto e = env(); e.insert("GH_PROMPT_DISABLED", "1"); e.insert("GH_HOST", "github.com"); e.insert("NO_COLOR", "1");
-    auto *p = new QProcess(ctx); p->setProcessEnvironment(e); p->setStandardInputFile(QProcess::nullDevice());
+    auto *p = process(ctx); p->setProcessEnvironment(e); p->setStandardInputFile(QProcess::nullDevice());
     QObject::connect(p, &QProcess::finished, ctx, [=](int code) {
         p->deleteLater(); if (code) return done({}, QString::fromUtf8(p->readAllStandardError()).trimmed().right(400));
         QProcess c; c.start("gh", {"config", "get", "git_protocol", "--host", "github.com"}); const bool ssh = c.waitForFinished(2000) && c.readAllStandardOutput().trimmed() == "ssh";
@@ -423,7 +427,7 @@ void ghReady(QObject *ctx, std::function<void(QString)> done) {
 #else
         return done(L("This needs GitHub's own program “gh”. Install it (package “github-cli” or “gh”), then run “gh auth login” in a terminal."));
 #endif
-    auto *p = new QProcess(ctx); p->setStandardOutputFile(QProcess::nullDevice()); p->setStandardErrorFile(QProcess::nullDevice()); // das Token wird verworfen, nur der Rueckgabewert zaehlt
+    auto *p = process(ctx); p->setStandardOutputFile(QProcess::nullDevice()); p->setStandardErrorFile(QProcess::nullDevice()); // das Token wird verworfen, nur der Rueckgabewert zaehlt
     QObject::connect(p, &QProcess::finished, ctx, [=](int code) { done(code ? in : QString()); p->deleteLater(); });
     QObject::connect(p, &QProcess::errorOccurred, ctx, [=](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { done(in); p->deleteLater(); } });
     p->start("gh", {"auth", "token", "--hostname", "github.com"});
